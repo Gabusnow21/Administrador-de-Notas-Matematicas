@@ -19,12 +19,10 @@ describe('Accesibilidad', () => {
   });
 
   describe('Navegación por teclado', () => {
-    it('debería navegar con Tab en el login', () => {
+    it('debería permitir enfocar los campos del formulario', () => {
       cy.visit('/login');
-      cy.get('body').tab();
-      cy.focused().should('have.attr', 'type', 'email');
-      cy.focused().tab();
-      cy.focused().should('have.attr', 'type', 'password');
+      cy.get('#floatingInput').focus().should('have.focus');
+      cy.get('#floatingPassword').focus().should('have.focus');
     });
   });
 

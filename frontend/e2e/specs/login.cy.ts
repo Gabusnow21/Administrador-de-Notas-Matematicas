@@ -46,8 +46,11 @@ describe('Login', () => {
     });
 
     it('debería validar formato de email', () => {
+      // El template no marca el campo con clases de error; la validación se
+      // refleja en el botón de envío deshabilitado.
       loginPage.getEmailInput().type('invalid-email');
-      loginPage.getEmailInput().should('have.class', 'is-invalid');
+      loginPage.getPasswordInput().type('password123');
+      loginPage.getSubmitButton().should('be.disabled');
     });
   });
 
