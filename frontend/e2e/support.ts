@@ -1,4 +1,5 @@
-import '@cypress/angular/support';
+// Nota: no se importa '@cypress/angular/support' porque el paquete no está
+// instalado; los specs visitan la app real y no usan mount() de componentes.
 
 declare global {
   namespace Cypress {
@@ -31,4 +32,23 @@ Cypress.Commands.add('loginViaApi', (username: string, password: string) => {
 Cypress.Commands.add('logout', () => {
   window.localStorage.clear();
   cy.visit('/login');
+});
+
+// En modo headless (Electron sin display) las animaciones CSS no avanzan y los
+// elementos animados quedan en su estado inicial (opacity: 0), lo que hace
+// fallar las aserciones de visibilidad. Se neutralizan animaciones y
+// transiciones en cada visita para que las pruebas sean deterministas.
+Cypress.Commands.overwrite('visit', (originalFn, url, options = {}) => {
+  const onBeforeLoad = options.onBeforeLoad;
+  options.onBeforeLoad = (win) => {
+    if (onBeforeLoad) {
+      onBeforeLoad(win);
+    }
+    const style = win.document.createElement('style');
+    style.textContent =
+      '* { animation-duration: 0s !important; animation-delay: 0s !important; ' +
+      'transition-duration: 0s !important; transition-delay: 0s !important; }';
+    win.document.head.appendChild(style);
+  };
+  return originalFn(url, options);
 });
