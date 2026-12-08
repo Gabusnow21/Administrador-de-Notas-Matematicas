@@ -15,7 +15,7 @@
     </a>
   </div>
 
-  <ul class="nav nav-pills flex-column mb-auto" id="sidebar-nav" role="menubar">
+  <ul class="nav nav-pills flex-column mb-auto" id="sidebar-nav" role="menubar" (click)="onNavClick($event)">
     <li class="nav-item" role="none">
       <a routerLink="/dashboard" routerLinkActive="active" class="nav-link" role="menuitem" [title]="!isExpanded ? 'Dashboard' : ''">
         <i class="bi bi-house-door-fill" aria-hidden="true"></i>
@@ -99,7 +99,7 @@
     <button
       type="button"
       class="btn btn-sidebar-footer"
-      (click)="themeRequested.emit()"
+      (click)="onThemeClick()"
       [title]="!isExpanded ? 'Apariencia' : ''"
       aria-label="Abrir apariencia"
     >

@@ -6,6 +6,13 @@
   --sidebar-bg-color: var(--sidebar-bg, #17305c);
 }
 
+/* Móvil: el overlay no debe tapar casi toda la pantalla (máx 85vw / 17rem) */
+@media (max-width: 767.98px) {
+  :host {
+    --sidebar-width-expanded: min(17rem, 85vw);
+  }
+}
+
 /* ── Mobile: hidden overlay (default state) ─────── */
 .sidebar {
   position: fixed;
@@ -22,6 +29,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   box-shadow: var(--shadow-lg);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .sidebar::before {
@@ -144,6 +152,7 @@
 .sidebar-footer {
   margin-top: auto;
   padding: var(--space-4);
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid color-mix(in srgb, var(--sidebar-fg, #ffffff) 12%, transparent);
   display: flex;
   flex-direction: column;

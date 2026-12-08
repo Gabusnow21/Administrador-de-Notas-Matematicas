@@ -140,7 +140,7 @@
 <!-- Modal para Sub-actividades -->
 @if (selectedActividad) {
 <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-fullscreen-sm-down modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">
@@ -178,6 +178,7 @@
         </form>
         } @else {
         @if (selectedActividad.subActividades && selectedActividad.subActividades.length > 0) {
+        <div class="table-responsive">
         <table class="table table-hover">
           <thead>
             <tr>
@@ -205,6 +206,7 @@
             }
           </tbody>
         </table>
+        </div>
         } @else {
         <div class="alert alert-light text-center">No hay sub-actividades para mostrar.</div>
         }

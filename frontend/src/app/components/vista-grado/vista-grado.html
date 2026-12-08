@@ -42,7 +42,7 @@
 
   @if (mostrarFormulario) {
     <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-      <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
           <form #studentForm="ngForm" (ngSubmit)="guardarEstudiante()">
             <div class="modal-header">
@@ -107,6 +107,7 @@
   @if (!loading && estudiantes.length > 0) {
     <div class="card shadow-sm border-0 d-none d-md-block">
       <div class="card-body p-0">
+        <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
@@ -150,6 +151,7 @@
             }
           </tbody>
         </table>
+        </div>
       </div>
     </div>
 
