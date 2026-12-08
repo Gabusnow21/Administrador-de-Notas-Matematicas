@@ -7,6 +7,7 @@ import { TrimestreService } from './trimestre';
 import { ActividadService } from './actividad';
 import { UsuarioService } from './usuario';
 import { CalificacionService } from './calificacion';
+import { ReporteConfigService } from './reporte-config.service';
 import { firstValueFrom } from 'rxjs';
 import { catchError, of } from 'rxjs';
 
@@ -24,6 +25,7 @@ export class SyncService {
   private actividadService = inject(ActividadService);
   private calificacionService = inject(CalificacionService);
   private usuarioService = inject(UsuarioService);
+  private reporteConfigService = inject(ReporteConfigService);
 
   // Estado de la conexión (Signal para usar en la UI fácilmente)
   isOnline = signal<boolean>(navigator.onLine);
@@ -300,6 +302,9 @@ console.log('⬇️ INICIANDO SINCRONIZACIÓN COMPLETA (FULL SYNC)...');
       // Ahora descargamos TODO de una vez
       await firstValueFrom(this.actividadService.sincronizarTodo());
       await firstValueFrom(this.calificacionService.sincronizarTodo());
+
+      // 4. Plantillas del reporte para trabajar sin conexión
+      await this.reporteConfigService.sincronizarResueltos();
 
       console.log('✅ FULL SYNC TERMINADO: Aplicación lista para Offline total.');
       

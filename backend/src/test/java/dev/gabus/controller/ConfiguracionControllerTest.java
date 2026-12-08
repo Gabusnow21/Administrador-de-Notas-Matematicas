@@ -66,7 +66,8 @@ class ConfiguracionControllerTest {
                 service,
                 usuarioRepository,
                 gradoRepository,
-                estudianteRepository);
+                estudianteRepository,
+                mapper);
 
         admin = Usuario.builder()
                 .id(1L).nombre("Admin").apellido("Prueba")
@@ -236,5 +237,51 @@ class ConfiguracionControllerTest {
         assertThatThrownBy(() -> controller.obtenerReporteParaEstudiante(99L, autenticacion(docente)))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    // ------------------------------------------------------------------
+    // Capas para trabajo sin conexión
+    // ------------------------------------------------------------------
+
+    @Test
+    void docenteDescargaSoloLasCapasDeSusGrados() {
+        when(reporteRepository.findById("REPORTE_BOLETA"))
+                .thenReturn(Optional.of(ReporteConfiguracion.builder()
+                        .clave("REPORTE_BOLETA")
+                        .valorJson("{\"encabezado\":{\"codigo\":\"GLOBAL\"}}")
+                        .build()));
+        when(reporteRepository.findById("REPORTE_BOLETA:usuario:7"))
+                .thenReturn(Optional.of(ReporteConfiguracion.builder()
+                        .clave("REPORTE_BOLETA:usuario:7")
+                        .valorJson("{\"encabezado\":{\"titulo\":\"Docente\"}}")
+                        .build()));
+        when(reporteRepository.findById("REPORTE_BOLETA:grado:1"))
+                .thenReturn(Optional.of(ReporteConfiguracion.builder()
+                        .clave("REPORTE_BOLETA:grado:1")
+                        .valorJson("{\"encabezado\":{\"codigo\":\"GRADO\"}}")
+                        .build()));
+        when(gradoRepository.findByProfesorId(7L)).thenReturn(java.util.List.of(gradoPropio));
+
+        ResponseEntity<JsonNode> respuesta = controller.obtenerResueltos(autenticacion(docente));
+
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode cuerpo = respuesta.getBody();
+        assertThat(cuerpo.at("/global/encabezado/codigo").asText()).isEqualTo("GLOBAL");
+        assertThat(cuerpo.at("/usuario/encabezado/titulo").asText()).isEqualTo("Docente");
+        assertThat(cuerpo.at("/grados/1/encabezado/codigo").asText()).isEqualTo("GRADO");
+        // No incluye grados de otros docentes.
+        assertThat(cuerpo.at("/grados/2").isMissingNode()).isTrue();
+        assertThat(cuerpo.has("actualizadoEn")).isTrue();
+    }
+
+    @Test
+    void adminDescargaLasCapasDeTodosLosGrados() {
+        when(gradoRepository.findAll()).thenReturn(java.util.List.of(gradoPropio, gradoAjeno));
+
+        ResponseEntity<JsonNode> respuesta = controller.obtenerResueltos(autenticacion(admin));
+
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(respuesta.getBody().at("/grados/1").isMissingNode()).isFalse();
+        assertThat(respuesta.getBody().at("/grados/2").isMissingNode()).isFalse();
     }
 }

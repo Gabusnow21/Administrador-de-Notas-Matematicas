@@ -67,8 +67,11 @@ export class Reporte {
     }
 
     // Plantilla resuelta en el servidor: global → grado del estudiante → docente.
-    // Sin conexión, cae a la plantilla global cacheada.
-    const config = await this.configService.resolverParaEstudiante(estudianteId);
+    // Sin conexión, se combinan las capas descargadas en la última sincronización.
+    const config = await this.configService.resolverParaEstudiante(
+      estudianteId,
+      estudiante.gradoId ?? undefined
+    );
 
     const allCalificaciones = await this.localDb.calificaciones.toArray();
     const calificaciones = allCalificaciones.filter(c => c.estudianteId === estudianteId);
