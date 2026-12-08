@@ -1,17 +1,16 @@
-/* gestion-reportes.css */
-
 :host {
   display: block;
 }
 
+/* main ya aporta el padding de página: no duplicarlo */
 .main-content {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 0 1rem 1.5rem;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
 }
 
-/* ── Pestañas ─────────────────────────────────── */
+/* ── Pestañas / secciones ─────────────────────── */
 .config-tabs {
   border-bottom-color: var(--color-border);
 }
@@ -24,6 +23,7 @@
   min-height: 44px;
   display: flex;
   align-items: center;
+  white-space: nowrap;
 }
 
 .config-tabs .nav-link:hover {
@@ -45,7 +45,12 @@
 }
 
 .config-card .card-body {
-  padding: 1.5rem;
+  padding: var(--space-6);
+}
+
+.config-card .card-footer {
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border-light);
 }
 
 /* ── Logos ────────────────────────────────────── */
@@ -81,11 +86,21 @@
   border: 1px solid var(--color-border-light);
   border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-md);
-  padding: 1rem;
+  padding: var(--space-4);
+}
+
+.bloque-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .bloque-titulo {
+  flex: 1;
+  min-width: 0;
   max-width: 320px;
+  min-height: 44px;
 }
 
 .numero-item {
@@ -104,12 +119,93 @@
 
 .item-fila .btn,
 .contacto-fila .btn {
-  min-width: 38px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.agregar-item-btn {
+  min-height: 44px;
+  border-style: dashed;
+}
+
+/* Tarjetas móviles de contacto */
+.contacto-mobile-card,
+.item-mobile-card {
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+}
+
+.contacto-mobile-card .form-control,
+.item-mobile-card .form-control {
+  min-height: 44px;
+}
+
+.contacto-mobile-toolbar,
+.item-mobile-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.negrita-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.negrita-chip:has(input:checked) {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.negrita-chip .form-check-input {
+  margin: 0;
+}
+
+.item-mobile-main {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.item-mobile-number {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.item-mobile-toolbar > span {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
 }
 
 /* ── Vista previa ─────────────────────────────── */
+.preview-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
 .preview-contenedor {
   width: 100%;
+  max-height: 75dvh;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -123,25 +219,101 @@
   display: block;
 }
 
+/* ── Guardado móvil ───────────────────────────── */
+.mobile-save-bar {
+  position: sticky;
+  bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  z-index: 1035;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.mobile-save-bar .btn {
+  min-height: 44px;
+}
+
 /* ── Color hexadecimal ────────────────────────── */
 .color-hex {
   max-width: 140px;
   font-family: monospace;
 }
 
-/* ── Accesibilidad / responsive ───────────────── */
 .form-range {
-  min-height: 34px;
+  min-height: 44px;
 }
 
-@media (max-width: 575.98px) {
-  .bloque-titulo {
-    max-width: none;
-    width: 100%;
+@media (max-width: 767.98px) {
+  .config-tabs {
+    position: sticky;
+    top: calc(3.5rem + env(safe-area-inset-top, 0px));
+    z-index: 1025;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding: var(--space-2);
+    margin-inline: calc(-1 * var(--space-3));
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .config-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .config-tabs .nav-item {
+    flex: none;
+    scroll-snap-align: start;
   }
 
   .config-tabs .nav-link {
-    font-size: 0.85rem;
-    padding: 0.6rem 0.7rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .config-tabs .nav-link.active {
+    border-color: var(--color-primary);
+    background: var(--color-primary-light);
+  }
+
+  .config-card {
+    border-radius: var(--radius-lg);
+  }
+
+  .config-card .card-body {
+    padding: var(--space-4);
+  }
+
+  .bloque-titulo {
+    max-width: none;
+  }
+
+  .preview-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .preview-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .preview-contenedor {
+    min-height: 26rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .agregar-item-btn {
+    width: auto;
   }
 }

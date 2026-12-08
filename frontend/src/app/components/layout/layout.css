@@ -2,8 +2,18 @@
   transition: margin-left var(--transition-slow);
   margin-left: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--color-bg);
-  padding-bottom: 4.5rem;
+  /* clip (no hidden) no rompe el navbar sticky y corta desbordes */
+  overflow-x: clip;
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Contenido centrado con tope en pantallas muy anchas */
+.main-content {
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
 }
 
 .main-content-wrapper.expanded {
@@ -11,10 +21,11 @@
 }
 
 .navbar {
-  height: 4rem;
-  padding: 0 var(--space-6);
+  min-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) var(--space-4) 0;
   backdrop-filter: blur(8px);
-  background-color: rgba(13, 110, 253, 0.95) !important;
+  background-color: var(--navbar-bg, #1e3c72) !important;
+  color: var(--navbar-fg, #ffffff);
 }
 
 .navbar-brand {
@@ -23,13 +34,22 @@
   letter-spacing: 0.02em;
 }
 
+@media (max-width: 767.98px) {
+  .navbar-brand {
+    max-width: 52vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .user-dropdown-btn {
   background: rgba(255, 255, 255, 0);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid color-mix(in srgb, var(--navbar-fg, #ffffff) 25%, transparent);
   border-radius: var(--radius-full);
   padding: 0.4rem 1rem;
   transition: all var(--transition-fast);
-  color: white;
+  color: var(--navbar-fg, #ffffff);
   display: flex;
   align-items: center;
   text-decoration: none;
@@ -38,8 +58,8 @@
 }
 
 .user-dropdown-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.5);
+  background: var(--navbar-hover-bg, rgba(255, 255, 255, 0.15));
+  border-color: color-mix(in srgb, var(--navbar-fg, #ffffff) 50%, transparent);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
@@ -48,12 +68,35 @@
   transform: translateY(0);
 }
 
+/* Botón de Apariencia en la navbar (sigue el color del chrome) */
+.theme-open-btn {
+  background: rgba(255, 255, 255, 0);
+  border: 1px solid color-mix(in srgb, var(--navbar-fg, #ffffff) 25%, transparent);
+  border-radius: var(--radius-full);
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  color: var(--navbar-fg, #ffffff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+  cursor: pointer;
+}
+
+.theme-open-btn:hover {
+  background: var(--navbar-hover-bg, rgba(255, 255, 255, 0.15));
+  border-color: color-mix(in srgb, var(--navbar-fg, #ffffff) 50%, transparent);
+  transform: translateY(-1px);
+}
+
+.theme-open-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
 .dropdown-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   z-index: 1040;
   background: transparent;
   cursor: default;
@@ -61,10 +104,7 @@
 
 .sidebar-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 1029;
   transition: opacity var(--transition-base);
@@ -103,14 +143,14 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 4rem;
+  min-height: calc(4rem + env(safe-area-inset-bottom, 0px));
   background: var(--color-surface);
   border-top: 1px solid var(--color-border-light);
   display: flex;
   align-items: center;
   justify-content: space-around;
   z-index: 1041;
-  padding-bottom: env(safe-area-inset-bottom, 0);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
 }
 
@@ -160,12 +200,13 @@
 .bottom-nav-home::before {
   content: '';
   position: absolute;
-  top: -0.5rem;
-  width: 48px;
-  height: 48px;
-  background: var(--color-primary);
+  /* Círculo solo tras el icono: no invade el label "Inicio" */
+  top: -0.15rem;
+  width: 44px;
+  height: 44px;
+  background: var(--navbar-bg, var(--color-primary));
   border-radius: 50%;
-  box-shadow: 0 2px 12px rgba(13, 110, 253, 0.35);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--navbar-bg, var(--color-primary)) 45%, transparent);
   transition: all var(--transition-fast);
 }
 
@@ -176,18 +217,20 @@
 }
 
 .bottom-nav-home i {
-  color: white;
+  color: var(--navbar-fg, #ffffff);
   font-size: 1.4rem;
+  margin-top: 0.15rem;
 }
 
 .bottom-nav-home span {
   color: var(--color-primary);
   font-weight: 600;
+  margin-top: 0.15rem;
 }
 
 .bottom-nav-home.active::before {
-  background: var(--color-primary-hover);
-  box-shadow: 0 4px 16px rgba(13, 110, 253, 0.45);
+  background: var(--navbar-hover-bg, var(--color-primary-hover));
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--navbar-bg, var(--color-primary)) 55%, transparent);
 }
 
 .bottom-nav-home:active::before {
@@ -216,6 +259,11 @@
 
 /* ── Desktop ───────────────────────────────────── */
 @media (min-width: 768px) {
+  .navbar {
+    min-height: calc(4rem + env(safe-area-inset-top, 0px));
+    padding-inline: var(--space-6);
+  }
+
   .main-content-wrapper {
     margin-left: 5rem;
     padding-bottom: 0;

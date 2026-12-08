@@ -137,6 +137,28 @@ describe('GestionReportes', () => {
     expect(bloque.items).toHaveLength(1);
   });
 
+  it('agrupa las acciones de contacto y conducta respetando límites', async () => {
+    await cargarConfiguracion();
+
+    component.borrador.encabezado.lineasContacto = [
+      { texto: 'uno@escuela.test', negrita: false },
+      { texto: 'dos@escuela.test', negrita: true },
+    ];
+
+    expect(component.accionesLineaContacto(0)[0].disabled).toBe(true);
+    expect(component.accionesLineaContacto(1)[1].disabled).toBe(true);
+
+    component.ejecutarAccionLineaContacto('bajar', 0);
+    expect(component.borrador.encabezado.lineasContacto[0].texto).toBe('dos@escuela.test');
+
+    component.ejecutarAccionLineaContacto('eliminar', 1);
+    expect(component.borrador.encabezado.lineasContacto).toHaveLength(1);
+
+    const bloque = component.borrador.conducta.bloques[0];
+    expect(component.accionesItem(bloque, 0)[0].disabled).toBe(true);
+    expect(component.accionesBloque().map(item => item.id)).toEqual(['agregar-item', 'eliminar']);
+  });
+
   it('cambia de ámbito y carga la plantilla del grado seleccionado', async () => {
     await cargarConfiguracion();
 
