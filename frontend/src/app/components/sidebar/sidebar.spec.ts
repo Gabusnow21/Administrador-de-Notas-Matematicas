@@ -167,6 +167,23 @@ describe('SidebarComponent (mobile behavior)', () => {
     expect(component.isExpanded).toBe(false);
   });
 
+  it('closes on swipe left and stays open on a short swipe', () => {
+    const nav = fixture.nativeElement.querySelector('.sidebar') as HTMLElement;
+    component.toggle();
+
+    component.onSwipeStart({ clientX: 200 } as unknown as PointerEvent);
+    component.onSwipeMove({ clientX: 180 } as unknown as PointerEvent);
+    expect(nav.style.transform).toBe('translateX(-20px)');
+    component.onSwipeEnd();
+    expect(component.isExpanded).toBe(true);
+    expect(nav.style.transform).toBe('');
+
+    component.onSwipeStart({ clientX: 200 } as unknown as PointerEvent);
+    component.onSwipeMove({ clientX: 110 } as unknown as PointerEvent);
+    component.onSwipeEnd();
+    expect(component.isExpanded).toBe(false);
+  });
+
   it('closes on route change on mobile', async () => {
     component.toggle();
     expect(component.isExpanded).toBe(true);

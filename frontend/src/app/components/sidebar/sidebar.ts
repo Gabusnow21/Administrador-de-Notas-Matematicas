@@ -37,6 +37,8 @@ export class SidebarComponent {
   isExpanded = false;
   private scrollLocked = false;
   private returnFocusTo: HTMLElement | null = null;
+  private swipeStartX: number | null = null;
+  private swipeDelta = 0;
 
   private readonly sidebarNavRef = viewChild<ElementRef<HTMLElement>>('sidebarNav');
   private readonly toggleButtonRef = viewChild<ElementRef<HTMLButtonElement>>('toggleButton');
@@ -90,6 +92,34 @@ export class SidebarComponent {
     if (this.isExpanded) this.setExpanded(false);
   }
 
+  /**
+   * Swipe hacia la izquierda sobre el menú abierto (móvil): el panel sigue
+   * el dedo y soltar tras 70px lo cierra. El scroll vertical lo sigue
+   * manejando el navegador (touch-action: pan-y en .sidebar).
+   */
+  onSwipeStart(event: PointerEvent): void {
+    if (!this.isExpanded || !this.isMobileViewport()) return;
+    this.swipeStartX = event.clientX;
+    this.swipeDelta = 0;
+  }
+
+  onSwipeMove(event: PointerEvent): void {
+    if (this.swipeStartX === null) return;
+    this.swipeDelta = Math.min(0, event.clientX - this.swipeStartX);
+    const nav = this.sidebarNavRef()?.nativeElement;
+    if (nav) nav.style.transform = `translateX(${this.swipeDelta}px)`;
+  }
+
+  onSwipeEnd(): void {
+    if (this.swipeStartX === null) return;
+    const shouldClose = this.swipeDelta <= -70;
+    this.swipeStartX = null;
+    this.swipeDelta = 0;
+    const nav = this.sidebarNavRef()?.nativeElement;
+    if (nav) nav.style.transform = '';
+    if (shouldClose) this.setExpanded(false);
+  }
+
   @HostListener('document:keydown', ['$event'])
   onDocumentKeydown(event: KeyboardEvent): void {
     if (!this.isExpanded) return;
@@ -103,6 +133,11 @@ export class SidebarComponent {
   private setExpanded(value: boolean): void {
     const wasExpanded = this.isExpanded;
     this.isExpanded = value;
+    // Limpiar cualquier desplazamiento de swipe en curso.
+    const nav = this.sidebarNavRef()?.nativeElement;
+    if (nav) nav.style.transform = '';
+    this.swipeStartX = null;
+    this.swipeDelta = 0;
     if (!this.isBrowser) return;
 
     // Persistir solo cambios hechos en escritorio (el botón "Más" móvil no

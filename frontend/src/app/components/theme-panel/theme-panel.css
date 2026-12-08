@@ -36,12 +36,24 @@
   to { transform: translateX(0); opacity: 1; }
 }
 
+.theme-panel-handle-zone {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) 0 var(--space-1);
+  flex: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.theme-panel-handle-zone:active {
+  cursor: grabbing;
+}
+
 .theme-panel-handle {
   width: 2.75rem;
   height: 0.3rem;
   border-radius: var(--radius-full);
   background: var(--color-border);
-  margin: var(--space-2) auto 0;
   flex: none;
 }
 
@@ -403,7 +415,7 @@
     animation-name: themeDrawerIn;
   }
 
-  .theme-panel-handle {
+  .theme-panel-handle-zone {
     display: none;
   }
 

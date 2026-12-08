@@ -86,6 +86,7 @@
       </div>
 
       @if (loading) {
+        <div class="skeleton-wrap">
         <div class="skeleton-grid">
           @for (i of [1,2,3,4]; track i) {
             <div class="skeleton skeleton-card">
@@ -96,6 +97,7 @@
               </div>
             </div>
           }
+        </div>
         </div>
       }
 

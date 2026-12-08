@@ -51,6 +51,8 @@ export class ThemePanelComponent {
   private readonly panelRef = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
   private returnFocusTo: HTMLElement | null = null;
+  private dragStartY: number | null = null;
+  private dragDelta = 0;
 
   protected readonly modes: readonly ModeOption[] = [
     { value: 'light', label: 'Claro', icon: 'bi-sun-fill' },
@@ -119,6 +121,55 @@ export class ThemePanelComponent {
 
   protected close(): void {
     this.closed.emit();
+  }
+
+  /**
+   * Swipe-down en la zona del handle (solo bottom sheet móvil): arrastrar
+   * hacia abajo sigue el dedo y soltar tras >90px cierra el panel.
+   */
+  onDragStart(event: PointerEvent): void {
+    if (!this.open() || !this.isMobileSheet()) return;
+    this.dragStartY = event.clientY;
+    this.dragDelta = 0;
+    try {
+      (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
+    } catch {
+      /* puntero sintético o ya inactivo: el drag sigue por bubbling */
+    }
+    const panel = this.panelRef()?.nativeElement;
+    if (panel) panel.style.transition = 'none';
+  }
+
+  onDragMove(event: PointerEvent): void {
+    if (this.dragStartY === null) return;
+    this.dragDelta = Math.max(0, event.clientY - this.dragStartY);
+    const panel = this.panelRef()?.nativeElement;
+    if (panel) panel.style.transform = `translateY(${this.dragDelta}px)`;
+  }
+
+  onDragEnd(): void {
+    if (this.dragStartY === null) return;
+    const shouldClose = this.dragDelta > 90;
+    this.dragStartY = null;
+    this.dragDelta = 0;
+    const panel = this.panelRef()?.nativeElement;
+    if (panel) {
+      panel.style.transition = '';
+      panel.style.transform = '';
+    }
+    if (shouldClose) this.close();
+  }
+
+  private isMobileSheet(): boolean {
+    try {
+      const view = document.defaultView;
+      if (typeof view?.matchMedia === 'function') {
+        return view.matchMedia('(max-width: 767.98px)').matches;
+      }
+      return (view?.innerWidth ?? 0) < 768;
+    } catch {
+      return false;
+    }
   }
 
   @HostListener('document:keydown', ['$event'])

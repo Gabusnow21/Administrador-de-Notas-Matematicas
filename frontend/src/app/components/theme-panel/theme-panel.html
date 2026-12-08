@@ -8,7 +8,16 @@
     aria-modal="true"
     aria-labelledby="theme-panel-title"
   >
-    <div class="theme-panel-handle" aria-hidden="true"></div>
+    <div
+      class="theme-panel-handle-zone"
+      aria-hidden="true"
+      (pointerdown)="onDragStart($event)"
+      (pointermove)="onDragMove($event)"
+      (pointerup)="onDragEnd()"
+      (pointercancel)="onDragEnd()"
+    >
+      <div class="theme-panel-handle"></div>
+    </div>
 
     <header class="theme-panel-header">
       <div class="theme-panel-heading">

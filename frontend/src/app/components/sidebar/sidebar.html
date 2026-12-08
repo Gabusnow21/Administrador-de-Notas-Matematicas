@@ -1,4 +1,5 @@
-<nav #sidebarNav class="sidebar" [class.expanded]="isExpanded" id="sidebar" aria-label="Navegación principal" role="navigation">
+<nav #sidebarNav class="sidebar" [class.expanded]="isExpanded" id="sidebar" aria-label="Navegación principal" role="navigation"
+     (pointerdown)="onSwipeStart($event)" (pointermove)="onSwipeMove($event)" (pointerup)="onSwipeEnd()" (pointercancel)="onSwipeEnd()">
   <div class="sidebar-header">
     <button
       #toggleButton
