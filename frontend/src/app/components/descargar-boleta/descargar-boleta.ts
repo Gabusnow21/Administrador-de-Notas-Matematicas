@@ -64,8 +64,8 @@ export class DescargarBoleta {
     this.ticketService.getBoletaData(this.nie).subscribe({
       next: async (datos) => {
         try {
-          // Carga la plantilla del reporte (o la caché local si no hay conexión).
-          const config = await this.configService.ensureLoaded();
+          // Plantilla resuelta para el estudiante (global → grado → docente).
+          const config = await this.configService.obtenerPublica(this.nie);
           const blob = this.reporteService.generarPdfDesdeDatos(datos, config);
           const url = URL.createObjectURL(blob);
           const link = document.createElement('a');

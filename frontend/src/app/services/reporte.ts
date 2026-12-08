@@ -61,13 +61,17 @@ export class Reporte {
   }
 
   async generarBoletinOffline(estudianteId: number): Promise<Blob> {
-    // La plantilla se carga (o reutiliza de caché) antes de dibujar.
-    const config = await this.configService.ensureLoaded();
-
     const estudiante = await this.localDb.estudiantes.where('id').equals(estudianteId).first();
     if (!estudiante) {
       throw new Error('Estudiante no encontrado en la base de datos local');
     }
+
+    // Plantilla resuelta para el docente que genera: global → grado → docente.
+    // Sin conexión, cada capa cae a su caché local y en último caso a la global.
+    const config = await this.configService.resolverPara(
+      estudiante.gradoId ?? undefined,
+      this.configService.usuarioIdActual() ?? undefined
+    );
 
     const allCalificaciones = await this.localDb.calificaciones.toArray();
     const calificaciones = allCalificaciones.filter(c => c.estudianteId === estudianteId);

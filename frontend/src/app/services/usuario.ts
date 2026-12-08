@@ -40,8 +40,7 @@ export class UsuarioService {
   private get isOnline(): boolean { return navigator.onLine; }
 
 // 1. LISTAR
-  getAll(): Observable<Usuario[]> {
-    if (this.isOnline) {
+  getAll(): Observable<Usuario[]> {    if (this.isOnline) {
       return this.http.get<Usuario[]>(this.apiUrl).pipe(
         switchMap(async (data) => {
           await this.localDb.guardarUsuariosServer(data);
@@ -59,6 +58,11 @@ export class UsuarioService {
 
   getTeachers(): Observable<Usuario[]> {
     return this.http.get<Usuario[]>(`${this.apiUrl}/teachers`);
+  }
+
+  /** Datos del usuario autenticado (id necesario para su plantilla de reporte). */
+  getMe(): Observable<Usuario> {
+    return this.http.get<Usuario>(`${this.apiUrl}/me`);
   }
 
   getInactivos(): Observable<UsuarioDesactivado[]> {

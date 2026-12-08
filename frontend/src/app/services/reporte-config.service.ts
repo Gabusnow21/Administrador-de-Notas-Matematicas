@@ -340,6 +340,22 @@ export function validarConfig(config: ReporteConfig): string[] {
 }
 
 // =============================================================================
+// Ámbitos de plantilla
+// =============================================================================
+
+/** Ámbito de una plantilla: global, grado:{id} o usuario:{id}. */
+export type AmbitoReporte = 'global' | `grado:${number}` | `usuario:${number}`;
+
+export const AMBITO_GLOBAL: AmbitoReporte = 'global';
+
+/** Clave de localStorage por ámbito (la global conserva la clave histórica). */
+export function claveCacheAmbito(ambito: string): string {
+  return ambito === AMBITO_GLOBAL
+    ? REPORTE_CONFIG_STORAGE
+    : `${REPORTE_CONFIG_STORAGE}:${ambito}`;
+}
+
+// =============================================================================
 // Servicio
 // =============================================================================
 
@@ -348,46 +364,61 @@ export class ReporteConfigService {
   private http = inject(HttpClient);
   private platformId = inject(PLATFORM_ID);
   private apiUrl = `${environment.apiUrl}/configuracion/reporte-boleta`;
+  private apiTickets = `${environment.apiUrl}/tickets`;
 
-  private readonly config = signal<ReporteConfig>(this.leerCache());
-  /** Configuración vigente (caché local + servidor). */
+  private readonly config = signal<ReporteConfig>(this.leerCache(AMBITO_GLOBAL));
+  /** Configuración global vigente (caché local + servidor). */
   readonly configuracion = this.config.asReadonly();
 
-  /** Una sola petición de carga por sesión. */
-  private cargando: Promise<ReporteConfig> | null = null;
+  /** Configuraciones por ámbito ya cargadas (memoria). */
+  private cache = new Map<string, ReporteConfig>();
+
+  /** Una sola petición de carga por ámbito. */
+  private cargando = new Map<string, Promise<ReporteConfig>>();
 
   /** Versión síncrona para usar dentro de la generación del PDF. */
-  getSnapshot(): ReporteConfig {
-    return this.config();
+  getSnapshot(ambito: string = AMBITO_GLOBAL): ReporteConfig {
+    const enMemoria = this.cache.get(ambito);
+    if (enMemoria) {
+      return enMemoria;
+    }
+    const leida = this.leerCache(ambito);
+    this.cache.set(ambito, leida);
+    return leida;
   }
 
   /**
-   * Garantiza que la configuración esté cargada desde el servidor.
+   * Garantiza que la configuración de un ámbito esté cargada desde el servidor.
    * Si no hay conexión o el endpoint falla, se mantiene la caché local
    * (y en último caso los valores por defecto).
    */
-  ensureLoaded(): Promise<ReporteConfig> {
-    if (!this.cargando) {
-      this.cargando = this.obtenerRemoto()
-        .then(config => {
-          if (config) {
-            this.establecer(config);
-          }
-          return this.getSnapshot();
-        })
-        .catch(() => this.getSnapshot());
+  ensureLoaded(ambito: string = AMBITO_GLOBAL): Promise<ReporteConfig> {
+    const enCurso = this.cargando.get(ambito);
+    if (enCurso) {
+      return enCurso;
     }
-    return this.cargando;
+
+    const promesa = this.obtenerRemoto(ambito)
+      .then(config => {
+        if (config) {
+          this.establecer(ambito, config);
+        }
+        return this.getSnapshot(ambito);
+      })
+      .catch(() => this.getSnapshot(ambito));
+
+    this.cargando.set(ambito, promesa);
+    return promesa;
   }
 
-  /** Fuerza una nueva petición al servidor (descarta la promesa cacheada). */
-  recargar(): Promise<ReporteConfig> {
-    this.cargando = null;
-    return this.ensureLoaded();
+  /** Fuerza una nueva petición al servidor para el ámbito. */
+  recargar(ambito: string = AMBITO_GLOBAL): Promise<ReporteConfig> {
+    this.cargando.delete(ambito);
+    return this.ensureLoaded(ambito);
   }
 
-  /** Persiste la configuración en el servidor y la aplica en memoria. */
-  guardar(config: ReporteConfig): Observable<void> {
+  /** Persiste la configuración de un ámbito en el servidor. */
+  guardar(config: ReporteConfig, ambito: string = AMBITO_GLOBAL): Observable<void> {
     const errores = validarConfig(config);
     if (errores.length > 0) {
       return throwError(() => new Error(errores.join(' ')));
@@ -398,32 +429,129 @@ export class ReporteConfigService {
       return throwError(() => new Error('La configuración supera el tamaño máximo permitido (2 MB).'));
     }
 
-    return this.http.put<void>(this.apiUrl, config).pipe(
+    return this.http.put<void>(this.apiUrl, config, { params: { ambito } }).pipe(
       tap(() => {
-        this.establecer(config);
-        this.cargando = Promise.resolve(config);
+        this.establecer(ambito, config);
+        this.cargando.set(ambito, Promise.resolve(config));
       })
     );
   }
 
-  /** Restaura los valores por defecto del reporte (aún debe guardarse). */
-  restaurarPorDefecto(): ReporteConfig {
+  /** Restaura los valores por defecto de un ámbito (aún debe guardarse). */
+  restaurarPorDefecto(ambito: string = AMBITO_GLOBAL): ReporteConfig {
     const porDefecto = clonarConfig(CONFIGURACION_REPORTE_POR_DEFECTO);
-    this.establecer(porDefecto);
+    this.establecer(ambito, porDefecto);
     return porDefecto;
+  }
+
+  /**
+   * Resolución para el flujo autenticado (docente que genera boletas):
+   * global → grado del estudiante → plantilla del docente.
+   * Cada capa se pide en crudo para poder fusionarlas sin defaults.
+   */
+  async resolverPara(gradoId?: number, usuarioId?: number): Promise<ReporteConfig> {
+    let resultado = await this.ensureLoaded(AMBITO_GLOBAL);
+
+    const ambitos: string[] = [];
+    if (gradoId) {
+      ambitos.push(`grado:${gradoId}`);
+    }
+    if (usuarioId) {
+      ambitos.push(`usuario:${usuarioId}`);
+    }
+
+    for (const ambito of ambitos) {
+      const capa = await this.capaRemota(ambito);
+      if (capa) {
+        resultado = fusionarConfig(resultado, capa);
+      }
+    }
+
+    return resultado;
+  }
+
+  /** Id del usuario en sesión, si quedó cacheado en el login offline. */
+  usuarioIdActual(): number | null {
+    if (!isPlatformBrowser(this.platformId)) return null;
+    try {
+      const crudo = localStorage.getItem('offlineUser');
+      if (!crudo) return null;
+      const dato = JSON.parse(crudo) as { id?: number };
+      return typeof dato?.id === 'number' ? dato.id : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Plantilla pública resuelta para un NIE (vista de padres sin sesión).
+   * El backend resuelve global → grado → docente del grado.
+   */
+  async obtenerPublica(nie: string): Promise<ReporteConfig> {
+    const clave = `publico:${nie}`;
+    const enCurso = this.cargando.get(clave);
+    if (enCurso) {
+      return enCurso;
+    }
+
+    const promesa = (async () => {
+      try {
+        const respuesta = await this.http
+          .get<unknown>(`${this.apiTickets}/reporte-config/${encodeURIComponent(nie)}`)
+          .toPromise();
+
+        const dato =
+          typeof respuesta === 'string'
+            ? (JSON.parse(respuesta) as unknown)
+            : respuesta;
+
+        const config = fusionarConfig(CONFIGURACION_REPORTE_POR_DEFECTO, dato);
+        this.establecer(clave, config);
+        return config;
+      } catch {
+        // Sin conexión o estudiante inexistente: se usa la última copia local.
+        return this.getSnapshot(clave);
+      }
+    })();
+
+    this.cargando.set(clave, promesa);
+    return promesa;
   }
 
   // ------------------------------------------------------------------
 
-  private establecer(config: ReporteConfig) {
-    this.config.set(config);
-    this.escribirCache(config);
+  private establecer(ambito: string, config: ReporteConfig) {
+    this.cache.set(ambito, config);
+    if (ambito === AMBITO_GLOBAL) {
+      this.config.set(config);
+    }
+    this.escribirCache(ambito, config);
   }
 
-  private async obtenerRemoto(): Promise<ReporteConfig | null> {
+  /** Capa cruda de un ámbito (sin defaults) para fusionar en cascada. */
+  private async capaRemota(ambito: string): Promise<unknown | null> {
     try {
       const respuesta = await this.http
-        .get<unknown>(this.apiUrl, { responseType: 'json' })
+        .get<unknown>(this.apiUrl, { params: { ambito, resolver: 'false' }, responseType: 'json' })
+        .toPromise();
+
+      const dato =
+        typeof respuesta === 'string'
+          ? (JSON.parse(respuesta) as unknown)
+          : respuesta;
+
+      if (!dato || typeof dato !== 'object' || Object.keys(dato as object).length === 0) {
+        return null;
+      }
+      return dato;
+    } catch {
+      return null;
+    }
+  }
+
+  private async obtenerRemoto(ambito: string): Promise<ReporteConfig | null> {    try {
+      const respuesta = await this.http
+        .get<unknown>(this.apiUrl, { params: { ambito }, responseType: 'json' })
         .toPromise();
 
       const dato =
@@ -442,12 +570,12 @@ export class ReporteConfigService {
     }
   }
 
-  private leerCache(): ReporteConfig {
+  private leerCache(ambito: string): ReporteConfig {
     if (!isPlatformBrowser(this.platformId)) {
       return clonarConfig(CONFIGURACION_REPORTE_POR_DEFECTO);
     }
     try {
-      const crudo = localStorage.getItem(REPORTE_CONFIG_STORAGE);
+      const crudo = localStorage.getItem(claveCacheAmbito(ambito));
       if (!crudo) {
         return clonarConfig(CONFIGURACION_REPORTE_POR_DEFECTO);
       }
@@ -458,10 +586,10 @@ export class ReporteConfigService {
     }
   }
 
-  private escribirCache(config: ReporteConfig) {
+  private escribirCache(ambito: string, config: ReporteConfig) {
     if (!isPlatformBrowser(this.platformId)) return;
     try {
-      localStorage.setItem(REPORTE_CONFIG_STORAGE, JSON.stringify(config));
+      localStorage.setItem(claveCacheAmbito(ambito), JSON.stringify(config));
     } catch {
       // Sin espacio en localStorage: la configuración sigue vigente en memoria.
     }
