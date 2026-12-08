@@ -3,14 +3,18 @@
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="h4 mb-0 fw-bold d-flex align-items-center text-primary gap-2">
         <i class="bi bi-file-earmark-pdf"></i>
-        Configuración del Reporte
+        {{ modoDocente ? 'Mi reporte' : 'Configuración del Reporte' }}
       </h1>
       @if (sucio) {
         <span class="badge bg-warning text-dark">Cambios sin guardar</span>
       }
     </div>
     <p class="text-muted small mb-0">
-      Define el encabezado, las columnas, los aspectos de conducta y el estilo de la boleta en PDF.
+      @if (modoDocente) {
+        Personaliza la plantilla de tu boleta o la de tus grados.
+      } @else {
+        Define el encabezado, las columnas, los aspectos de conducta y el estilo de la boleta en PDF.
+      }
     </p>
   </div>
 </div>
@@ -19,6 +23,99 @@
   @if (cargando) {
     <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
   } @else {
+    <!-- ================= ÁMBITO DE LA PLANTILLA ================= -->
+    @if (!modoDocente) {
+      <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body py-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold mb-1" for="tipoAmbito">Ámbito de la plantilla</label>
+              <select
+                id="tipoAmbito"
+                class="form-select form-select-sm"
+                [ngModel]="tipoAmbito"
+                (ngModelChange)="seleccionarTipoAmbito($event)"
+              >
+                <option value="global">Global (toda la institución)</option>
+                <option value="grado">Por grado</option>
+                <option value="usuario">Por docente</option>
+              </select>
+            </div>
+
+            @if (tipoAmbito === 'grado') {
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1" for="gradoAmbito">Grado</label>
+                <select
+                  id="gradoAmbito"
+                  class="form-select form-select-sm"
+                  [ngModel]="gradoId"
+                  (ngModelChange)="seleccionarGrado($event)"
+                >
+                  @for (grado of grados; track grado.id) {
+                    <option [ngValue]="grado.id">{{ grado.nivel }} {{ grado.seccion }} — {{ grado.anioEscolar }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            @if (tipoAmbito === 'usuario') {
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1" for="docenteAmbito">Docente</label>
+                <select
+                  id="docenteAmbito"
+                  class="form-select form-select-sm"
+                  [ngModel]="docenteId"
+                  (ngModelChange)="seleccionarDocente($event)"
+                >
+                  @for (docente of docentes; track docente.id) {
+                    <option [ngValue]="docente.id">{{ docente.nombre }} {{ docente.apellido }} ({{ docente.username }})</option>
+                  }
+                </select>
+              </div>
+            }
+
+            <div class="col-md d-flex align-items-center">
+              <span class="badge bg-light text-dark border">Editando: {{ etiquetaAmbito }}</span>
+            </div>
+          </div>
+
+          @if (heredaGlobal) {
+            <div class="alert alert-info py-2 small mt-3 mb-0">
+              <i class="bi bi-info-circle"></i>
+              Esta plantilla parte de la global. Lo que guardes aquí aplica solo a este ámbito;
+              el resto de campos sigue usando la configuración global.
+            </div>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body py-3 d-flex flex-wrap gap-3 align-items-end">
+          <div>
+            <div class="small fw-semibold mb-1">Mi plantilla</div>
+            <span class="badge bg-primary">{{ etiquetaAmbito }}</span>
+          </div>
+          @if (grados.length > 0) {
+            <div class="ms-auto" style="min-width: 240px">
+              <label class="form-label small fw-semibold mb-1" for="gradoDocente">Plantilla de mis grados</label>
+              <select
+                id="gradoDocente"
+                class="form-select form-select-sm"
+                (change)="seleccionarGrado($any($event.target).value)"
+              >
+                <option value="" [selected]="tipoAmbito === 'usuario'">Mi plantilla personal</option>
+                @for (grado of grados; track grado.id) {
+                  <option [value]="grado.id" [selected]="ambito === 'grado:' + grado.id">
+                    {{ grado.nivel }} {{ grado.seccion }}
+                  </option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
     <ul class="nav nav-tabs config-tabs" role="tablist">
       @for (p of pestanas; track p.id) {
         <li class="nav-item" role="presentation">

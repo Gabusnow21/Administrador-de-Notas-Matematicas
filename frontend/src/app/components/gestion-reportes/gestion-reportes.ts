@@ -1,8 +1,11 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { firstValueFrom } from 'rxjs';
 import {
+  AMBITO_GLOBAL,
   CONFIGURACION_REPORTE_POR_DEFECTO,
   LOGO_MAX_BYTES,
   LOGO_MAX_PX,
@@ -13,12 +16,15 @@ import {
   validarConfig,
 } from '../../services/reporte-config.service';
 import { Reporte } from '../../services/reporte';
+import { Grado, GradoService } from '../../services/grado';
+import { Usuario, UsuarioService } from '../../services/usuario';
 import { logoDerecha, logoIzquierda } from '../../services/reporte-assets';
 import { ToastService } from '../../services/toast.service';
 import { BoletaData } from '../../services/ticket.service';
 
 type Pestana = 'encabezado' | 'estudiante' | 'materias' | 'conducta' | 'avanzado' | 'vista-previa';
 type LadoLogo = 'logoIzquierda' | 'logoDerecha';
+type TipoAmbito = 'global' | 'grado' | 'usuario';
 
 interface EntradaPestana {
   id: Pestana;
@@ -36,6 +42,9 @@ interface EntradaPestana {
 export class GestionReportes implements OnInit, OnDestroy {
   private configService = inject(ReporteConfigService);
   private reporteService = inject(Reporte);
+  private gradosService = inject(GradoService);
+  private usuariosService = inject(UsuarioService);
+  private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
   private sanitizer = inject(DomSanitizer);
 
@@ -56,6 +65,16 @@ export class GestionReportes implements OnInit, OnDestroy {
   pestana: Pestana = 'encabezado';
   borrador: ReporteConfig = clonarConfig(CONFIGURACION_REPORTE_POR_DEFECTO);
 
+  /** Modo docente: solo gestiona su plantilla y las de sus grados. */
+  modoDocente = false;
+  tipoAmbito: TipoAmbito = 'global';
+  ambito: string = AMBITO_GLOBAL;
+  grados: Grado[] = [];
+  docentes: Usuario[] = [];
+  gradoId: number | null = null;
+  docenteId: number | null = null;
+  usuarioActual: Usuario | null = null;
+
   cargando = true;
   guardando = false;
   sucio = false;
@@ -67,11 +86,135 @@ export class GestionReportes implements OnInit, OnDestroy {
   actualizandoPreview = false;
 
   ngOnInit(): void {
-    this.cargar();
+    this.modoDocente = this.route.snapshot.data['modo'] === 'docente';
+    this.inicializar();
   }
 
   ngOnDestroy(): void {
     this.liberarPreview();
+  }
+
+  // ------------------------------------------------------------------
+  // Ámbitos (global / grado / docente)
+  // ------------------------------------------------------------------
+
+  private async inicializar(): Promise<void> {
+    this.cargando = true;
+    try {
+      const grados = await firstValueFrom(this.gradosService.getGrados());
+
+      if (this.modoDocente) {
+        const yo = await firstValueFrom(this.usuariosService.getMe());
+        this.usuarioActual = yo;
+        this.grados = grados.filter(g => g.profesor?.id === yo.id);
+        this.docentes = [];
+        this.tipoAmbito = 'usuario';
+        this.docenteId = yo.id ?? null;
+        this.ambito = yo.id ? `usuario:${yo.id}` : AMBITO_GLOBAL;
+      } else {
+        this.grados = grados;
+        this.docentes = await firstValueFrom(this.usuariosService.getTeachers());
+      }
+    } catch {
+      this.toast.error('No se pudieron cargar los ámbitos disponibles.');
+    }
+
+    await this.cargar();
+  }
+
+  /** Nombre legible del grado por id. */
+  nombreGrado(id: number | null): string {
+    const grado = this.grados.find(g => g.id === id);
+    return grado ? `${grado.nivel} ${grado.seccion}` : '';
+  }
+
+  get etiquetaAmbito(): string {
+    if (this.tipoAmbito === 'grado') {
+      return this.nombreGrado(this.gradoId) || 'Grado';
+    }
+    if (this.tipoAmbito === 'usuario') {
+      const docente = this.docentes.find(d => d.id === this.docenteId) ?? this.usuarioActual;
+      return docente ? `${docente.nombre} ${docente.apellido}` : 'Docente';
+    }
+    return 'Global (toda la institución)';
+  }
+
+  /** La plantilla de un ámbito específico hereda lo no definido de la global. */
+  get heredaGlobal(): boolean {
+    return this.ambito !== AMBITO_GLOBAL;
+  }
+
+  async seleccionarTipoAmbito(tipo: TipoAmbito): Promise<void> {
+    if (tipo === this.tipoAmbito) return;
+
+    const previo = { tipo: this.tipoAmbito, ambito: this.ambito };
+    this.tipoAmbito = tipo;
+
+    if (tipo === 'global') {
+      this.ambito = AMBITO_GLOBAL;
+    } else if (tipo === 'grado') {
+      this.gradoId = this.gradoId ?? this.grados[0]?.id ?? null;
+      this.ambito = this.gradoId ? `grado:${this.gradoId}` : AMBITO_GLOBAL;
+    } else {
+      this.docenteId = this.docenteId ?? this.usuarioActual?.id ?? this.docentes[0]?.id ?? null;
+      this.ambito = this.docenteId ? `usuario:${this.docenteId}` : AMBITO_GLOBAL;
+    }
+
+    if (!this.confirmarCambioAmbito()) {
+      this.tipoAmbito = previo.tipo;
+      this.ambito = previo.ambito;
+      return;
+    }
+
+    await this.cargar();
+  }
+
+  async seleccionarGrado(id: number | string): Promise<void> {
+    // En modo docente, la opción vacía vuelve a su plantilla personal.
+    if (this.modoDocente && (id === '' || id === null || id === undefined)) {
+      const previo = this.ambito;
+      this.ambito = this.usuarioActual?.id ? `usuario:${this.usuarioActual.id}` : AMBITO_GLOBAL;
+      if (!this.confirmarCambioAmbito()) {
+        this.ambito = previo;
+        return;
+      }
+      this.tipoAmbito = 'usuario';
+      await this.cargar();
+      return;
+    }
+
+    const gradoId = Number(id);
+    if (!gradoId || this.ambito === `grado:${gradoId}`) return;
+
+    const previo = this.ambito;
+    this.ambito = `grado:${gradoId}`;
+    if (!this.confirmarCambioAmbito()) {
+      this.ambito = previo;
+      return;
+    }
+    this.gradoId = gradoId;
+    this.tipoAmbito = 'grado';
+    await this.cargar();
+  }
+
+  async seleccionarDocente(id: number | string): Promise<void> {
+    const docenteId = Number(id);
+    if (!docenteId || this.ambito === `usuario:${docenteId}`) return;
+
+    const previo = this.ambito;
+    this.ambito = `usuario:${docenteId}`;
+    if (!this.confirmarCambioAmbito()) {
+      this.ambito = previo;
+      return;
+    }
+    this.docenteId = docenteId;
+    this.tipoAmbito = 'usuario';
+    await this.cargar();
+  }
+
+  private confirmarCambioAmbito(): boolean {
+    if (!this.sucio) return true;
+    return confirm('Tienes cambios sin guardar en esta plantilla. ¿Descartarlos y cambiar de ámbito?');
   }
 
   // ------------------------------------------------------------------
@@ -80,7 +223,7 @@ export class GestionReportes implements OnInit, OnDestroy {
 
   async cargar(): Promise<void> {
     this.cargando = true;
-    const config = await this.configService.ensureLoaded();
+    const config = await this.configService.ensureLoaded(this.ambito);
     this.borrador = clonarConfig(config);
     this.sucio = false;
     this.errores = [];
@@ -100,11 +243,11 @@ export class GestionReportes implements OnInit, OnDestroy {
     }
 
     this.guardando = true;
-    this.configService.guardar(this.borrador).subscribe({
+    this.configService.guardar(this.borrador, this.ambito).subscribe({
       next: () => {
         this.guardando = false;
         this.sucio = false;
-        this.toast.success('Configuración del reporte guardada.');
+        this.toast.success(`Configuración guardada (${this.etiquetaAmbito}).`);
       },
       error: (err: unknown) => {
         this.guardando = false;
@@ -131,7 +274,7 @@ export class GestionReportes implements OnInit, OnDestroy {
     if (this.sucio && !confirm('Tienes cambios sin guardar. ¿Descartarlos y recargar del servidor?')) {
       return;
     }
-    this.configService.recargar().then(config => {
+    this.configService.recargar(this.ambito).then(config => {
       this.borrador = clonarConfig(config);
       this.sucio = false;
       this.errores = [];

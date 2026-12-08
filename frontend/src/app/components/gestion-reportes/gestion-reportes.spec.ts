@@ -3,12 +3,17 @@ import { vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { GestionReportes } from './gestion-reportes';
 import { CONFIGURACION_REPORTE_POR_DEFECTO } from '../../services/reporte-config.service';
+import { GradoService } from '../../services/grado';
+import { UsuarioService } from '../../services/usuario';
 import { environment } from '../../environments/environment';
 
 const URL_CONFIG = `${environment.apiUrl}/configuracion/reporte-boleta`;
+
+const GRADOS = [{ id: 1, nivel: '7mo', seccion: 'A', anioEscolar: 2026 }];
 
 describe('GestionReportes', () => {
   let component: GestionReportes;
@@ -18,7 +23,20 @@ describe('GestionReportes', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GestionReportes],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        // Stubs: evitan IndexedDB (no disponible en jsdom) y aíslan el HTTP.
+        { provide: GradoService, useValue: { getGrados: () => of(GRADOS) } },
+        {
+          provide: UsuarioService,
+          useValue: {
+            getTeachers: () => of([]),
+            getMe: () => of({ id: 9, nombre: 'Docente', apellido: 'Prueba', username: 'docente@test.local', role: 'USER' }),
+          },
+        },
+      ],
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
@@ -30,9 +48,18 @@ describe('GestionReportes', () => {
     httpMock.verify();
   });
 
+  /** Petición de plantilla para un ámbito concreto. */
+  function esperarConfig(ambito = 'global') {
+    return httpMock.expectOne(
+      req => req.url === URL_CONFIG && req.params.get('ambito') === ambito
+    );
+  }
+
   async function cargarConfiguracion(): Promise<void> {
-    fixture.detectChanges(); // dispara ngOnInit -> GET de la plantilla
-    httpMock.expectOne(URL_CONFIG).flush({});
+    fixture.detectChanges(); // ngOnInit: grados/docentes (stubs) -> plantilla
+    // Los stubs resuelven en microtareas: se deja avanzar antes de esperar el GET.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    esperarConfig().flush({});
     await new Promise(resolve => setTimeout(resolve, 0));
     fixture.detectChanges();
   }
@@ -53,7 +80,7 @@ describe('GestionReportes', () => {
 
     component.guardar();
 
-    const peticion = httpMock.expectOne(URL_CONFIG);
+    const peticion = esperarConfig();
     expect(peticion.request.method).toBe('PUT');
     peticion.request.body.encabezado.institucion = 'Nueva Institución';
     peticion.flush({});
@@ -108,5 +135,37 @@ describe('GestionReportes', () => {
 
     component.eliminarItem(bloque, 0);
     expect(bloque.items).toHaveLength(1);
+  });
+
+  it('cambia de ámbito y carga la plantilla del grado seleccionado', async () => {
+    await cargarConfiguracion();
+
+    component.gradoId = 1;
+    const cambio = component.seleccionarGrado(1);
+
+    esperarConfig('grado:1').flush({ encabezado: { codigo: 'GRADO-1' } });
+    await cambio;
+
+    expect(component.ambito).toBe('grado:1');
+    expect(component.borrador.encabezado.codigo).toBe('GRADO-1');
+    expect(component.sucio).toBe(false);
+  });
+
+  it('guarda la plantilla del ámbito seleccionado', async () => {
+    await cargarConfiguracion();
+
+    component.gradoId = 1;
+    const cambio = component.seleccionarGrado(1);
+    esperarConfig('grado:1').flush({});
+    await cambio;
+
+    component.borrador.encabezado.institucion = 'Escuela del grado';
+    component.marcarSucio();
+    component.guardar();
+
+    const peticion = esperarConfig('grado:1');
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body.encabezado.institucion).toBe('Escuela del grado');
+    peticion.flush({});
   });
 });
