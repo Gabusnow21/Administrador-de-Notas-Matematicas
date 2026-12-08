@@ -1,16 +1,20 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { Materia, MateriaService } from '../../services/materia';
 import { Trimestre, TrimestreService } from '../../services/trimestre';
 import { Actividad, ActividadService } from '../../services/actividad';
 import { SyncService } from '../../services/sync';
 import { AuthService } from '../../services/auth';
 import { ToastService } from '../../services/toast.service';
+import { SkeletonComponent } from '../shared/skeleton/skeleton';
+import { BottomSheetComponent } from '../shared/bottom-sheet/bottom-sheet';
+import { ActionMenuComponent, ActionMenuItem } from '../shared/action-menu/action-menu';
 
 @Component({
   selector: 'app-gestion-actividades',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, NgTemplateOutlet, SkeletonComponent, BottomSheetComponent, ActionMenuComponent],
   templateUrl: './gestion-actividades.html',
   styleUrl: './gestion-actividades.css',
 })
@@ -31,6 +35,9 @@ export class GestionActividades implements OnInit {
 
   esEdicion: boolean = false;
   procesando: boolean = false;
+  mostrarFormularioMovil = false;
+  mostrarSubActividadesMovil = false;
+  loadingActividades = false;
   ponderacionTotal: number = 0;
 
   actividadForm: Partial<Actividad> = {
@@ -60,14 +67,18 @@ export class GestionActividades implements OnInit {
   cargarActividades() {
     this.actividades = [];
     if (this.selMateria > 0 && this.selTrimestre > 0) {
+      this.loadingActividades = true;
       this.actividadService.getByMateriaAndTrimestre(this.selMateria, this.selTrimestre)
         .subscribe({
           next: (data) => {
-            console.log('Datos de actividades recibidos:', JSON.stringify(data, null, 2));
             this.actividades = this.buildTree(data);
             this.ponderacionTotal = this.actividades.reduce((sum, act) => sum + (act.ponderacion || 0), 0);
+            this.loadingActividades = false;
           },
-          error: (err) => console.error(err)
+          error: (err) => {
+            console.error(err);
+            this.loadingActividades = false;
+          }
         });
     }
     this.cancelarEdicion();
@@ -134,9 +145,53 @@ export class GestionActividades implements OnInit {
     });
   }
 
+  nuevaActividad(): void {
+    this.cancelarEdicion();
+    this.mostrarFormularioMovil = this.esMovil();
+  }
+
   editar(act: Actividad) {
     this.esEdicion = true;
     this.actividadForm = { ...act };
+    this.mostrarFormularioMovil = this.esMovil();
+  }
+
+  accionesActividad(actividad: Actividad): ActionMenuItem[] {
+    return [
+      {
+        id: 'subactividades',
+        label: `Sub-actividades (${actividad.subActividades?.length || 0})`,
+        icon: 'bi-diagram-3-fill',
+      },
+      { id: 'editar', label: 'Editar actividad', icon: 'bi-pencil-fill' },
+      { id: 'eliminar', label: 'Eliminar actividad', icon: 'bi-trash-fill', tone: 'danger' },
+    ];
+  }
+
+  ejecutarAccionActividad(accion: string, actividad: Actividad): void {
+    if (accion === 'subactividades') this.verSubActividades(actividad);
+    if (accion === 'editar') this.editar(actividad);
+    if (accion === 'eliminar') this.eliminar(actividad);
+  }
+
+  accionesSubActividad(): ActionMenuItem[] {
+    return [
+      { id: 'editar', label: 'Editar sub-actividad', icon: 'bi-pencil-fill' },
+      { id: 'eliminar', label: 'Eliminar sub-actividad', icon: 'bi-trash-fill', tone: 'danger' },
+    ];
+  }
+
+  ejecutarAccionSubActividad(accion: string, subActividad: Actividad): void {
+    if (accion === 'editar') this.editarSubactividad(subActividad);
+    if (accion === 'eliminar') this.eliminar(subActividad);
+  }
+
+  cerrarFormularioMovil(): void {
+    this.mostrarFormularioMovil = false;
+  }
+
+  private esMovil(): boolean {
+    return typeof window !== 'undefined' && window.innerWidth < 768;
   }
 
   eliminar(actividad: Actividad) {
@@ -154,6 +209,7 @@ export class GestionActividades implements OnInit {
 
   cancelarEdicion() {
     this.esEdicion = false;
+    this.mostrarFormularioMovil = false;
     this.actividadForm = {
       nombre: '',
       descripcion: '',
@@ -165,11 +221,13 @@ export class GestionActividades implements OnInit {
   verSubActividades(actividad: Actividad) {
     this.selectedActividad = actividad;
     this.modoEdicionSubactividad = false;
+    this.mostrarSubActividadesMovil = this.esMovil();
   }
 
   cerrarModal() {
     this.selectedActividad = null;
     this.modoEdicionSubactividad = false;
+    this.mostrarSubActividadesMovil = false;
   }
 
   iniciarSubActividad() {

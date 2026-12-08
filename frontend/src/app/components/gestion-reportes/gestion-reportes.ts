@@ -21,6 +21,7 @@ import { Usuario, UsuarioService } from '../../services/usuario';
 import { logoDerecha, logoIzquierda } from '../../services/reporte-assets';
 import { ToastService } from '../../services/toast.service';
 import { BoletaData } from '../../services/ticket.service';
+import { ActionMenuComponent, ActionMenuItem } from '../shared/action-menu/action-menu';
 
 type Pestana = 'encabezado' | 'estudiante' | 'materias' | 'conducta' | 'avanzado' | 'vista-previa';
 type LadoLogo = 'logoIzquierda' | 'logoDerecha';
@@ -35,7 +36,7 @@ interface EntradaPestana {
 @Component({
   selector: 'app-gestion-reportes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionMenuComponent],
   templateUrl: './gestion-reportes.html',
   styleUrl: './gestion-reportes.css',
 })
@@ -434,6 +435,76 @@ export class GestionReportes implements OnInit, OnDestroy {
     const [item] = bloque.items.splice(indice, 1);
     bloque.items.splice(destino, 0, item);
     this.marcarSucio();
+  }
+
+  accionesLineaContacto(indice: number): ActionMenuItem[] {
+    const total = this.borrador.encabezado.lineasContacto.length;
+    return [
+      { id: 'subir', label: 'Subir línea', icon: 'bi-arrow-up', disabled: indice === 0 },
+      { id: 'bajar', label: 'Bajar línea', icon: 'bi-arrow-down', disabled: indice === total - 1 },
+      { id: 'eliminar', label: 'Eliminar línea', icon: 'bi-trash', tone: 'danger' },
+    ];
+  }
+
+  ejecutarAccionLineaContacto(accion: string, indice: number): void {
+    if (accion === 'subir') this.moverLineaContacto(indice, -1);
+    if (accion === 'bajar') this.moverLineaContacto(indice, 1);
+    if (accion === 'eliminar') this.eliminarLineaContacto(indice);
+  }
+
+  accionesBloque(): ActionMenuItem[] {
+    return [
+      { id: 'agregar-item', label: 'Agregar ítem', icon: 'bi-plus-lg' },
+      { id: 'eliminar', label: 'Eliminar bloque', icon: 'bi-trash', tone: 'danger' },
+    ];
+  }
+
+  ejecutarAccionBloque(accion: string, indice: number): void {
+    const bloque = this.borrador.conducta.bloques[indice];
+    if (!bloque) return;
+    if (accion === 'agregar-item') this.agregarItem(bloque);
+    if (accion === 'eliminar') this.eliminarBloque(indice);
+  }
+
+  accionesItem(bloque: BloqueConducta, indice: number): ActionMenuItem[] {
+    return [
+      { id: 'subir', label: 'Subir ítem', icon: 'bi-arrow-up', disabled: indice === 0 },
+      {
+        id: 'bajar',
+        label: 'Bajar ítem',
+        icon: 'bi-arrow-down',
+        disabled: indice === bloque.items.length - 1,
+      },
+      { id: 'eliminar', label: 'Eliminar ítem', icon: 'bi-trash', tone: 'danger' },
+    ];
+  }
+
+  ejecutarAccionItem(accion: string, bloque: BloqueConducta, indice: number): void {
+    if (accion === 'subir') this.moverItem(bloque, indice, -1);
+    if (accion === 'bajar') this.moverItem(bloque, indice, 1);
+    if (accion === 'eliminar') this.eliminarItem(bloque, indice);
+  }
+
+  accionesSecundariasReporte(): ActionMenuItem[] {
+    return [
+      {
+        id: 'restaurar',
+        label: 'Restaurar valores por defecto',
+        icon: 'bi-arrow-counterclockwise',
+        disabled: this.guardando,
+      },
+      {
+        id: 'recargar',
+        label: 'Recargar del servidor',
+        icon: 'bi-cloud-arrow-down',
+        disabled: this.guardando,
+      },
+    ];
+  }
+
+  ejecutarAccionSecundaria(accion: string): void {
+    if (accion === 'restaurar') this.restaurarPorDefecto();
+    if (accion === 'recargar') this.recargarDelServidor();
   }
 
   /** Siguiente número libre para un ítem de conducta. */

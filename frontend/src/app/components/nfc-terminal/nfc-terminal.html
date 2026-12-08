@@ -127,7 +127,7 @@
                 <div class="text-end">
                   <button (click)="canjearRecompensa(recompensa)" 
                           [disabled]="(currentStudent.saldoTokens ?? 0) < recompensa.costo || (recompensa.stock != null && recompensa.stock <= 0)" 
-                          class="btn btn-sm btn-info text-white">
+                          class="btn btn-sm btn-info">
                     <i class="bi bi-gem me-1"></i> {{ recompensa.costo }}
                   </button>
                 </div>

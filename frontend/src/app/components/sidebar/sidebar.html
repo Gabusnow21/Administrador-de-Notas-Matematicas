@@ -1,7 +1,9 @@
-<nav class="sidebar" [class.expanded]="isExpanded" id="sidebar" aria-label="Navegación principal" role="navigation">
+<nav #sidebarNav class="sidebar" [class.expanded]="isExpanded" id="sidebar" aria-label="Navegación principal" role="navigation"
+     (pointerdown)="onSwipeStart($event)" (pointermove)="onSwipeMove($event)" (pointerup)="onSwipeEnd()" (pointercancel)="onSwipeEnd()">
   <div class="sidebar-header">
-    <button 
-      class="btn btn-link text-white p-0 me-2" 
+    <button
+      #toggleButton
+      class="btn btn-link sidebar-toggle-btn p-0 me-2"
       (click)="toggle()" 
       [title]="isExpanded ? 'Cerrar menú' : 'Abrir menú'" 
       [attr.aria-expanded]="isExpanded" 
@@ -15,7 +17,7 @@
     </a>
   </div>
 
-  <ul class="nav nav-pills flex-column mb-auto" id="sidebar-nav" role="menubar">
+  <ul class="nav nav-pills flex-column mb-auto" id="sidebar-nav" role="menubar" (click)="onNavClick($event)">
     <li class="nav-item" role="none">
       <a routerLink="/dashboard" routerLinkActive="active" class="nav-link" role="menuitem" [title]="!isExpanded ? 'Dashboard' : ''">
         <i class="bi bi-house-door-fill" aria-hidden="true"></i>
@@ -94,4 +96,17 @@
       </li>
     }
   </ul>
+
+  <div class="sidebar-footer">
+    <button
+      type="button"
+      class="btn btn-sidebar-footer"
+      (click)="onThemeClick()"
+      [title]="!isExpanded ? 'Apariencia' : ''"
+      aria-label="Abrir apariencia"
+    >
+      <i class="bi bi-palette-fill" aria-hidden="true"></i>
+      <span class="link-text">Apariencia</span>
+    </button>
+  </div>
 </nav>

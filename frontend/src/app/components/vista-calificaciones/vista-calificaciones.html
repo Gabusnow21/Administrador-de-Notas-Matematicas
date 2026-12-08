@@ -80,7 +80,7 @@
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
       <h2 class="text-primary fw-bold">Boletín de Notas</h2>
-      <h4 class="text-dark">{{ nombreEstudiante }}</h4>
+      <h4 class="text-body">{{ nombreEstudiante }}</h4>
     </div>
     <div class="d-flex gap-2">
       <button class="btn btn-danger" (click)="descargarPDF()" [disabled]="descargando">
@@ -116,6 +116,7 @@
   @if (!loading && calificaciones.length > 0) {
     <div class="card shadow border-0">
       <div class="card-body p-0">
+        <div class="table-responsive">
         <table class="table table-striped table-hover mb-0">
           <thead class="bg-primary text-white">
             <tr>
@@ -131,7 +132,7 @@
               <tr>
                 <td class="ps-4 fw-semibold">{{ cal.actividad.nombre }}</td>
                 <td>
-                  <span class="badge bg-light text-dark border">
+                  <span class="badge bg-light text-body border">
                     {{ cal.actividad.trimestre.nombre }}
                   </span>
                 </td>
@@ -152,6 +153,7 @@
             }
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   }

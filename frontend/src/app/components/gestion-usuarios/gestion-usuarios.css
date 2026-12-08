@@ -1,7 +1,7 @@
 
 /* --- VARIABLES Y RESET --- */
 :host {
-  --primary-color: #0d6efd;
+  --primary-color: var(--color-primary);
   --touch-size: 3rem; /* 48px */
   --transition-speed: 0.3s;
   display: block;
@@ -37,7 +37,7 @@
 .user-row {
   transition: transform var(--transition-speed) ease;
   border-left: 4px solid var(--primary-color) !important;
-  background-color: #fff;
+  background-color: var(--color-surface);
 }
 
 /* Ajuste de botones para pulgares (Mínimo 48px) */
@@ -66,8 +66,8 @@
   }
 
   .users-header {
-    background-color: #212529;
-    color: white;
+    background-color: var(--color-bg-alt);
+    color: var(--color-text);
     padding: 1rem 0;
     font-weight: bold;
     border-radius: 8px 8px 0 0;
@@ -75,13 +75,13 @@
 
   .user-row {
     border-left: none !important;
-    border-bottom: 1px solid #dee2e6 !important;
+    border-bottom: 1px solid var(--color-border) !important;
     border-radius: 0;
     background: transparent;
   }
 
   .user-row:hover {
-    background-color: rgba(0,0,0,0.02);
+    background-color: color-mix(in srgb, var(--color-text) 3%, transparent);
   }
 
   .user-row .card-body {

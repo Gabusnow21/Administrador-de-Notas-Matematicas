@@ -5,7 +5,7 @@
       Gestión de Grado
     </h1>
     <div class="d-flex flex-wrap gap-2 header-buttons">
-      <button class="btn btn-warning text-white" [routerLink]="['/descargar-boleta']">
+      <button class="btn btn-warning" [routerLink]="['/descargar-boleta']">
         <i class="bi bi-file-earmark-pdf-fill me-1"></i> Boletas Temporales
       </button>
       <button class="btn btn-success" (click)="iniciarInscripcion()">
@@ -42,7 +42,7 @@
 
   @if (mostrarFormulario) {
     <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-      <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
           <form #studentForm="ngForm" (ngSubmit)="guardarEstudiante()">
             <div class="modal-header">
@@ -93,8 +93,9 @@
   </div>
 
   @if (loading) {
-    <div class="text-center py-5">
-      <div class="spinner-border text-primary" role="status"></div>
+    <div aria-live="polite">
+      <span class="visually-hidden">Cargando información del grado...</span>
+      <app-skeleton type="table" [rows]="6" [cols]="5"></app-skeleton>
     </div>
   }
 
@@ -107,6 +108,7 @@
   @if (!loading && estudiantes.length > 0) {
     <div class="card shadow-sm border-0 d-none d-md-block">
       <div class="card-body p-0">
+        <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
@@ -131,7 +133,7 @@
                       <i class="bi bi-journal-check"></i>
                     </button>
 
-                    <button class="btn btn-sm btn-warning text-white" 
+                    <button class="btn btn-sm btn-warning" 
                             (click)="editarEstudiante(est)"
                             title="Editar Datos">
                       <i class="bi bi-pencil-fill"></i>
@@ -150,6 +152,7 @@
             }
           </tbody>
         </table>
+        </div>
       </div>
     </div>
 
@@ -172,7 +175,7 @@
                     title="Ver Notas">
               <i class="bi bi-journal-check"></i>
             </button>
-            <button class="btn btn-sm btn-warning text-white" 
+            <button class="btn btn-sm btn-warning" 
                     (click)="editarEstudiante(est)"
                     title="Editar Datos">
               <i class="bi bi-pencil-fill"></i>

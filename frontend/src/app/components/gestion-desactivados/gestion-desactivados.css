@@ -11,19 +11,19 @@
 }
 
 .nav-pills .nav-link {
-  color: #495057;
-  border: 1px solid #dee2e6;
-  background: #fff;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .nav-pills .nav-link.active {
-  color: #fff;
+  color: var(--color-text-inverse);
   background-color: var(--bs-primary);
   border-color: var(--bs-primary);
 }
 
 .nav-tabs .nav-link {
-  color: #495057;
+  color: var(--color-text-secondary);
 }
 
 .nav-tabs .nav-link.active {
