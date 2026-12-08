@@ -1,5 +1,7 @@
 package dev.gabus.dto.Grado;
 
+import org.hibernate.annotations.Filter;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import dev.gabus.dto.Escuela.Escuela;
@@ -29,6 +31,7 @@ import lombok.ToString;
 @Table(name = "grado", uniqueConstraints = {
     @UniqueConstraint(columnNames = {"nivel", "seccion"}) // Evita duplicados, ej. no puede haber dos "7mo A"
 })
+@Filter(name = "escuelaFilter", condition = "escuela_id = :escuelaId")
 public class Grado {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

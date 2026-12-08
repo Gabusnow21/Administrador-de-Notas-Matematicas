@@ -2,6 +2,8 @@ package dev.gabus.dto.Trimestre;
 
 import java.time.LocalDate;
 
+import org.hibernate.annotations.Filter;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import dev.gabus.dto.Escuela.Escuela;
@@ -31,6 +33,7 @@ import lombok.ToString;
     // Evita crear "Trimestre 1" dos veces para el mismo año escolar
     @UniqueConstraint(columnNames = {"nombre", "anio_escolar"}) 
 })
+@Filter(name = "escuelaFilter", condition = "escuela_id = :escuelaId")
 public class Trimestre {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

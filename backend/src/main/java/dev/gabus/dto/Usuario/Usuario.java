@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
+import org.hibernate.annotations.Filter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -36,6 +37,7 @@ import lombok.ToString;
 @AllArgsConstructor // Constructor con todos los argumentos (de Lombok)
 @Entity // Indica que esta clase es una entidad JPA
 @Table(name = "_usuario", uniqueConstraints = {@UniqueConstraint(columnNames = {"username"})}) // Define la tabla y asegura que el username sea único
+@Filter(name = "escuelaFilter", condition = "escuela_id = :escuelaId")
 public class Usuario implements UserDetails {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,6 +69,14 @@ public class Usuario implements UserDetails {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Escuela escuela;
+
+    /**
+     * Copia de solo lectura de {@code escuela_id}. Permite conocer el tenant
+     * del usuario autenticado sin forzar la carga de la relación LAZY (el
+     * principal de Spring Security queda detached al terminar el filtro JWT).
+     */
+    @Column(name = "escuela_id", insertable = false, updatable = false)
+    private Long escuelaId;
 
     // --- Borrado lógico ---
     @Column(nullable = false, columnDefinition = "boolean default true")

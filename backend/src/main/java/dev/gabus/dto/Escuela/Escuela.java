@@ -2,6 +2,9 @@ package dev.gabus.dto.Escuela;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.FilterDef;
+import org.hibernate.annotations.ParamDef;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -28,6 +31,10 @@ import lombok.NoArgsConstructor;
 @Table(name = "escuela", uniqueConstraints = {
     @UniqueConstraint(name = "uk_escuela_codigo", columnNames = {"codigo"})
 })
+@FilterDef(
+        name = "escuelaFilter",
+        applyToLoadByKey = true,
+        parameters = {@ParamDef(name = "escuelaId", type = Long.class)})
 public class Escuela {
 
     /** Código de la escuela por defecto usada para el backfill inicial. */

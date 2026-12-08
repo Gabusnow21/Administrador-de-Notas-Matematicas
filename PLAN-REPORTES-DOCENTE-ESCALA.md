@@ -39,8 +39,17 @@ sus grados). Sin conexión, la boleta resuelve global → grado → docente con 
   `estudiante` y `trimestre`, y backfill idempotente a la “Escuela por
   defecto” en cada arranque (`EscuelaService` + `EscuelaBackfillRunner`).
   Sin cambios de comportamiento: los endpoints siguen igual y no hay filtro.
-- **Pendiente:** etapas 2–4 (filtro de tenant, plantillas por escuela, rol
-  `SUPER_ADMIN` y UI de gestión). Ver secciones siguientes.
+- **Etapa 2 completada** (`feature/multi-escuela-modelo`): filtro Hibernate
+  `escuelaFilter` en `_usuario`, `grado`, `estudiante` y `trimestre`, activado
+  por `TenantInterceptor` con la escuela del usuario autenticado. Flag
+  `app.tenant.enabled` / `TENANT_FILTER_ENABLED` **apagado por defecto**;
+  `SUPER_ADMIN` exento y flujo público sin filtrar (pendiente de resolver por
+  NIE). Verificado en Postgres: con el flag encendido solo se listan y leen
+  filas de la escuela propia (404 en `findById` ajeno); con el flag apagado se
+  mantiene el comportamiento anterior.
+- **Pendiente:** etapas 3–4 (plantillas por escuela, rol `SUPER_ADMIN` y UI de
+  gestión, activar el filtro por defecto, constraints únicos compuestos). Ver
+  secciones siguientes.
 
 ---
 

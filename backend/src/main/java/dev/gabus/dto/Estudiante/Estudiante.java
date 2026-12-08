@@ -1,5 +1,7 @@
 package dev.gabus.dto.Estudiante;
 
+import org.hibernate.annotations.Filter;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -32,6 +34,7 @@ import lombok.ToString;
 @Table(name = "estudiante", indexes = {
     @Index(name = "idx_codigo_progreso", columnList = "codigo_progreso", unique = true)
 })
+@Filter(name = "escuelaFilter", condition = "escuela_id = :escuelaId")
 public class Estudiante {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
