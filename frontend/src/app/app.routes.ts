@@ -80,6 +80,12 @@ export const routes: Routes = [
                 canActivate: [adminGuard]
             },
             {
+                path: 'mis-reportes',
+                loadComponent: () => import('./components/gestion-reportes/gestion-reportes').then(m => m.GestionReportes),
+                canActivate: [teacherGuard],
+                data: { modo: 'docente' }
+            },
+            {
                 path: 'configuracion/materias',
                 loadComponent: () => import('./components/gestion-materias/gestion-materias').then(m => m.GestionMaterias),
                 canActivate: [teacherGuard]

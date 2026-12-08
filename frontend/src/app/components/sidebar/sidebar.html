@@ -51,6 +51,15 @@
       </li>
     }
 
+    @if (authService.isTeacher()) {
+      <li class="nav-item" role="none">
+        <a routerLink="/mis-reportes" routerLinkActive="active" class="nav-link" role="menuitem" [title]="!isExpanded ? 'Mi reporte' : ''">
+          <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+          <span class="link-text">Mi reporte</span>
+        </a>
+      </li>
+    }
+
     @if (authService.isAdmin() || authService.isTeacher()) {
       <li class="nav-item-header" role="separator"><span class="link-text">GESTIÓN ACADÉMICA</span></li>
       <li class="nav-item" role="none">
