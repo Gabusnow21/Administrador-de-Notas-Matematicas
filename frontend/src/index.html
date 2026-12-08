@@ -1,10 +1,59 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8">
   <title>EduMath</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1e3c72">
+  <script>
+    /* Anti-flash: aplica el tema guardado antes del primer paint.
+       Mantener en sync con THEME_PALETTES en src/app/services/theme.ts */
+    (function () {
+      try {
+        var state = {};
+        var raw = window.localStorage.getItem('edumath:theme');
+        if (raw) state = JSON.parse(raw) || {};
+        var palettes = {
+          pizarra:  { light: ['#2f5d50', '#264a40'], dark: ['#22483d', '#1b3830'] },
+          cuaderno: { light: ['#1e3c72', '#17305c'], dark: ['#162a4f', '#122541'] },
+          lapiz:    { light: ['#b45309', '#92400e'], dark: ['#92400e', '#78350f'] },
+          uva:      { light: ['#5b21b6', '#4c1d95'], dark: ['#4c1d95', '#3b1273'] },
+          grafito:  { light: ['#1f2937', '#111827'], dark: ['#111827', '#0b1220'] },
+          oceano:   { light: ['#0f766e', '#115e59'], dark: ['#0b4f4a', '#083f3a'] }
+        };
+        var systemDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var resolved = state.mode === 'light' || state.mode === 'dark'
+          ? state.mode
+          : (systemDark ? 'dark' : 'light');
+        var chrome = (palettes[state.palette] || palettes.cuaderno)[resolved];
+        var navbarBg = state.separateChrome && state.navbarColor ? state.navbarColor : chrome[0];
+        var sidebarBg = state.separateChrome && state.sidebarColor ? state.sidebarColor : chrome[1];
+        function foreground(hex) {
+          var h = String(hex || '').replace('#', '');
+          if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+          if (!/^[0-9a-f]{6}$/i.test(h)) return '#ffffff';
+          function lin(c) {
+            c = parseInt(c, 16) / 255;
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+          }
+          var lum = 0.2126 * lin(h.slice(0, 2)) + 0.7152 * lin(h.slice(2, 4)) + 0.0722 * lin(h.slice(4, 6));
+          return lum > 0.35 ? '#111827' : '#ffffff';
+        }
+        var root = document.documentElement;
+        root.dataset.theme = resolved;
+        root.dataset.bsTheme = resolved;
+        root.style.colorScheme = resolved;
+        root.style.setProperty('--navbar-bg', navbarBg);
+        root.style.setProperty('--navbar-fg', foreground(navbarBg));
+        root.style.setProperty('--sidebar-bg', sidebarBg);
+        root.style.setProperty('--sidebar-fg', foreground(sidebarBg));
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', navbarBg);
+      } catch (e) { /* storage bloqueado: queda el CSS por defecto */ }
+    })();
+  </script>
   <link rel="icon" type="image/png" href="assets/Edumath-login.png">
   <link rel="apple-touch-icon" href="assets/Edumath-login.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
