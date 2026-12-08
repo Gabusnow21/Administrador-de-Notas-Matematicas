@@ -1,6 +1,7 @@
-<nav class="sidebar" [class.expanded]="isExpanded" id="sidebar" aria-label="Navegación principal" role="navigation">
+<nav #sidebarNav class="sidebar" [class.expanded]="isExpanded" id="sidebar" aria-label="Navegación principal" role="navigation">
   <div class="sidebar-header">
-    <button 
+    <button
+      #toggleButton
       class="btn btn-link sidebar-toggle-btn p-0 me-2"
       (click)="toggle()" 
       [title]="isExpanded ? 'Cerrar menú' : 'Abrir menú'" 
