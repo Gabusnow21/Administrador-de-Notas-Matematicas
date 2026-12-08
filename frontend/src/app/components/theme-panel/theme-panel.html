@@ -1,0 +1,181 @@
+@if (open()) {
+  <div class="theme-panel-backdrop" (click)="close()" aria-hidden="true"></div>
+
+  <section
+    #panel
+    class="theme-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="theme-panel-title"
+  >
+    <div
+      class="theme-panel-handle-zone"
+      aria-hidden="true"
+      (pointerdown)="onDragStart($event)"
+      (pointermove)="onDragMove($event)"
+      (pointerup)="onDragEnd()"
+      (pointercancel)="onDragEnd()"
+    >
+      <div class="theme-panel-handle"></div>
+    </div>
+
+    <header class="theme-panel-header">
+      <div class="theme-panel-heading">
+        <h2 id="theme-panel-title" class="theme-panel-title">
+          <i class="bi bi-palette-fill me-2" aria-hidden="true"></i>Apariencia
+        </h2>
+        <p class="theme-panel-subtitle mb-0">Tema y colores de la barra superior y el menú lateral.</p>
+      </div>
+      <button
+        #closeButton
+        type="button"
+        class="theme-panel-close"
+        (click)="close()"
+        aria-label="Cerrar apariencia"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="theme-panel-body">
+      <!-- Modo claro / oscuro / automático -->
+      <section aria-labelledby="theme-mode-title">
+        <h3 id="theme-mode-title" class="theme-section-title">Modo</h3>
+        <div class="theme-mode-segmented" role="group" aria-label="Modo de color">
+          @for (mode of modes; track mode.value) {
+            <button
+              type="button"
+              class="theme-mode-btn"
+              [class.active]="theme.mode() === mode.value"
+              [attr.aria-pressed]="theme.mode() === mode.value"
+              (click)="selectMode(mode.value)"
+            >
+              <i class="bi" [class]="mode.icon" aria-hidden="true"></i>
+              <span>{{ mode.label }}</span>
+              @if (mode.value === 'system') {
+                <small class="theme-mode-resolved">
+                  {{ theme.resolvedMode() === 'dark' ? 'Oscuro ahora' : 'Claro ahora' }}
+                </small>
+              }
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- Paletas escolares -->
+      <section aria-labelledby="theme-palette-title">
+        <h3 id="theme-palette-title" class="theme-section-title">Paleta escolar</h3>
+        <p class="theme-section-hint">Pinta a juego la barra superior y el menú. El contenido conserva sus colores.</p>
+        <div class="theme-swatches">
+          @for (option of paletteOptions(); track option.id) {
+            <button
+              type="button"
+              class="theme-swatch"
+              [class.active]="theme.palette() === option.id"
+              [attr.aria-pressed]="theme.palette() === option.id"
+              [attr.aria-label]="'Paleta ' + option.label"
+              (click)="selectPalette(option.id)"
+            >
+              <span
+                class="theme-swatch-chip"
+                [style.background]="'linear-gradient(135deg,' + option.navbar + ' 0 55%,' + option.sidebar + ' 55% 100%)'"
+                [style.color]="option.foreground"
+              >
+                <i class="bi" [class]="option.icon" aria-hidden="true"></i>
+                @if (theme.palette() === option.id) {
+                  <i class="bi bi-check-lg theme-swatch-check" aria-hidden="true"></i>
+                }
+              </span>
+              <span class="theme-swatch-label">{{ option.label }}</span>
+              <span class="theme-swatch-desc">{{ option.description }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- Personalización avanzada -->
+      <section aria-labelledby="theme-custom-title">
+        <div class="theme-custom-head">
+          <div>
+            <h3 id="theme-custom-title" class="theme-section-title mb-0">Navbar y sidebar por separado</h3>
+            <p class="theme-section-hint mb-0">Elige un color propio para cada una.</p>
+          </div>
+          <div class="form-check form-switch theme-switch">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="themeSeparateSwitch"
+              [checked]="theme.separateChrome()"
+              [attr.aria-checked]="theme.separateChrome()"
+              aria-label="Personalizar navbar y sidebar por separado"
+              (change)="onSeparateToggle($event)"
+            >
+          </div>
+        </div>
+
+        @if (theme.separateChrome()) {
+          <div class="theme-custom-colors">
+            <label class="theme-color-row" for="themeNavbarColor">
+              <span class="theme-color-label">
+                <i class="bi bi-layout-text-window me-1" aria-hidden="true"></i>Barra superior
+                <small class="theme-color-hex">{{ theme.navbarColor() ?? theme.resolvedNavbarColor() }}</small>
+              </span>
+              <input
+                id="themeNavbarColor"
+                class="theme-color-input"
+                type="color"
+                [value]="theme.navbarColor() ?? theme.resolvedNavbarColor()"
+                (input)="onNavbarColor($event)"
+              >
+            </label>
+            <label class="theme-color-row" for="themeSidebarColor">
+              <span class="theme-color-label">
+                <i class="bi bi-layout-sidebar me-1" aria-hidden="true"></i>Menú lateral
+                <small class="theme-color-hex">{{ theme.sidebarColor() ?? theme.resolvedSidebarColor() }}</small>
+              </span>
+              <input
+                id="themeSidebarColor"
+                class="theme-color-input"
+                type="color"
+                [value]="theme.sidebarColor() ?? theme.resolvedSidebarColor()"
+                (input)="onSidebarColor($event)"
+              >
+            </label>
+            <button type="button" class="btn btn-sm btn-outline-secondary theme-reset-btn" (click)="resetColors()">
+              <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Volver a la paleta
+            </button>
+          </div>
+        }
+      </section>
+
+      <!-- Vista previa rápida del chrome -->
+      <section aria-labelledby="theme-preview-title">
+        <h3 id="theme-preview-title" class="theme-section-title">Vista previa</h3>
+        <div class="theme-preview" aria-hidden="true">
+          <div class="theme-preview-navbar" [style.background]="theme.resolvedNavbarColor()" [style.color]="foregroundForColor(theme.resolvedNavbarColor())">
+            <i class="bi bi-mortarboard-fill"></i>
+            <span>Gestor de Notas</span>
+            <i class="bi bi-person-circle ms-auto"></i>
+          </div>
+          <div class="theme-preview-body">
+            <div class="theme-preview-sidebar" [style.background]="theme.resolvedSidebarColor()" [style.color]="foregroundForColor(theme.resolvedSidebarColor())">
+              <span class="is-active"><i class="bi bi-house-door-fill"></i>Inicio</span>
+              <span><i class="bi bi-journal-bookmark-fill"></i>Materias</span>
+            </div>
+            <div class="theme-preview-content">
+              <span class="theme-preview-line is-title"></span>
+              <span class="theme-preview-line"></span>
+              <span class="theme-preview-line is-short"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="theme-panel-note">
+        <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>
+        Los cambios se aplican al instante y se guardan en este dispositivo.
+      </p>
+    </div>
+  </section>
+}

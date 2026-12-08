@@ -1,6 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ToastContainerComponent } from './components/toast-container/toast-container';
+import { ThemeService } from './services/theme';
 
 @Component({
   selector: 'app-root',
@@ -10,4 +11,7 @@ import { ToastContainerComponent } from './components/toast-container/toast-cont
 })
 export class App {
   protected readonly title = signal('frontend');
+  // Instanciar el ThemeService en la raíz aplica el tema guardado
+  // (data-theme/data-bs-theme + variables de navbar/sidebar) al arrancar.
+  protected readonly themeService = inject(ThemeService);
 }

@@ -1,93 +1,123 @@
-/* ── Gestión de Materias ───────────────────────── */
 :host {
   display: block;
 }
 
-.crud-header {
+.page-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-
-.crud-header h2 {
-  font-family: var(--font-heading);
-  font-size: var(--text-3xl);
-  margin: 0;
-}
-
-.crud-grid {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-3);
+  margin-bottom: var(--space-5);
 }
 
-.crud-card {
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border-light);
-  padding: var(--space-5);
-  transition: all var(--transition-fast);
-  border-left: 4px solid var(--color-primary);
-}
-
-.crud-card:hover {
-  box-shadow: var(--shadow-md);
-  border-left-color: var(--color-primary-hover);
-}
-
-.crud-card-actions {
+.page-heading-title {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border-light);
+  margin: 0;
+  color: var(--color-primary);
+  font-size: var(--text-xl);
+  font-family: var(--font-body);
+  font-weight: 700;
 }
 
-/* Form */
-.crud-form {
+.page-heading-subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.page-heading-action {
+  flex: none;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.form-panel {
   background: var(--color-surface);
-  border-radius: var(--radius-xl);
-  padding: var(--space-6);
-  box-shadow: var(--shadow-sm);
-  border: 1px solid var(--color-border-light);
-  margin-bottom: var(--space-6);
-  animation: fadeInUp 0.3s ease;
+  position: sticky;
+  top: 5rem;
 }
 
-/* Loading */
-.crud-loading {
+.form-panel .card-header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.form-panel .card-title {
+  color: var(--color-text);
+}
+
+.mobile-card-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-8) 0;
 }
 
-.crud-loading .skeleton {
-  height: 80px;
+.mobile-list-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
 }
 
-/* Empty state */
-.crud-empty {
-  text-align: center;
-  padding: var(--space-12) var(--space-4);
+.mobile-list-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobile-list-card-title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.mobile-list-card-meta {
+  margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
-.crud-empty i {
-  font-size: 3rem;
-  margin-bottom: var(--space-4);
+.empty-state {
+  padding: var(--space-10) var(--space-5);
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+.empty-state > i {
   display: block;
-  opacity: 0.4;
+  margin-bottom: var(--space-3);
+  color: var(--color-primary);
+  font-size: 2.5rem;
 }
 
-/* Responsive: grid on desktop */
+.empty-state h2 {
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.empty-state p {
+  max-width: 28rem;
+  margin: 0 auto var(--space-4);
+}
+
+.materia-form .form-control {
+  min-height: 44px;
+}
+
 @media (min-width: 768px) {
-  .crud-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: var(--space-4);
+  .page-heading-title {
+    font-size: var(--text-2xl);
   }
 }
