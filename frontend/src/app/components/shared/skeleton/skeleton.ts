@@ -47,7 +47,7 @@ import { CommonModule } from '@angular/common';
     .skeleton-block,
     .skeleton-cell,
     .skeleton-avatar {
-      background: linear-gradient(90deg, var(--surface-2, #e9ecef) 25%, var(--surface-3, #dee2e6) 50%, var(--surface-2, #e9ecef) 75%);
+      background: linear-gradient(90deg, var(--color-bg-alt) 25%, var(--color-border) 50%, var(--color-bg-alt) 75%);
       background-size: 200% 100%;
       animation: skeleton-shimmer 1.5s ease-in-out infinite;
       border-radius: var(--radius-sm, 4px);
@@ -58,14 +58,14 @@ import { CommonModule } from '@angular/common';
     }
 
     .skeleton-card {
-      border: 1px solid var(--border-color, #dee2e6);
+      border: 1px solid var(--color-border);
       border-radius: var(--radius-md, 8px);
       overflow: hidden;
     }
 
     .skeleton-card-img {
       height: 160px;
-      background: linear-gradient(90deg, var(--surface-2, #e9ecef) 25%, var(--surface-3, #dee2e6) 50%, var(--surface-2, #e9ecef) 75%);
+      background: linear-gradient(90deg, var(--color-bg-alt) 25%, var(--color-border) 50%, var(--color-bg-alt) 75%);
       background-size: 200% 100%;
       animation: skeleton-shimmer 1.5s ease-in-out infinite;
     }

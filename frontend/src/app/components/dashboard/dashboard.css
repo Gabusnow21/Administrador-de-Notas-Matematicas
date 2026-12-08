@@ -29,6 +29,12 @@
 }
 
 /* ── Skeleton Loading ──────────────────────────── */
+/* Container queries: las columnas responden al ancho disponible del
+   contenido (con el sidebar expandido es menor que el viewport). */
+.skeleton-wrap {
+  container-type: inline-size;
+}
+
 .skeleton-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -42,13 +48,13 @@
   margin-bottom: var(--space-4);
 }
 
-@media (min-width: 768px) {
+@container (min-width: 768px) {
   .skeleton-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (min-width: 992px) {
+@container (min-width: 992px) {
   .skeleton-grid {
     grid-template-columns: repeat(4, 1fr);
   }

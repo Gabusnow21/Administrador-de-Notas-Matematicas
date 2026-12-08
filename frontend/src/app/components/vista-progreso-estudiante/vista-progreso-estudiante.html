@@ -56,7 +56,7 @@
                             <div class="col-md-3" *ngFor="let nivel of niveles">
                                 <div class="nivel-step text-center p-3 rounded-4" 
                                      [class.active]="puntosTotales >= nivel.min"
-                                     [style.border-color]="puntosTotales >= nivel.min ? nivel.color : '#e2e8f0'">
+                                     [style.border-color]="puntosTotales >= nivel.min ? nivel.color : 'var(--color-border)'">
                                     <span class="fs-2 d-block mb-2">{{ nivel.icon }}</span>
                                     <span class="d-block fw-bold small">{{ nivel.nombre }}</span>
                                     <span class="d-block text-slate-400" style="font-size: 0.65rem;">{{ nivel.min }} pts</span>

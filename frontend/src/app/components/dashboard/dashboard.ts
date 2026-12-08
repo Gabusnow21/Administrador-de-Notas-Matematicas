@@ -7,13 +7,14 @@ import { SyncService } from '../../services/sync';
 import { Usuario, UsuarioService } from '../../services/usuario';
 import { CommonModule } from '@angular/common';
 import { ToastService } from '../../services/toast.service';
+import { ErrorDisplayComponent } from '../shared/error-display/error-display';
 
 declare var bootstrap: any;
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [ RouterLink, FormsModule, CommonModule],
+  imports: [ RouterLink, FormsModule, CommonModule, ErrorDisplayComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -27,6 +28,7 @@ export class Dashboard implements OnInit, AfterViewInit {
   grados: Grado[] = [];
   profesores: Usuario[] = [];
   loading: boolean = true;
+  errorCarga: string | null = null;
   procesando: boolean = false;
   updateEdicion: boolean = false;
 
@@ -103,6 +105,8 @@ export class Dashboard implements OnInit, AfterViewInit {
   }
 
   cargarGrados() {
+    this.loading = true;
+    this.errorCarga = null;
     this.gradoService.getGrados().subscribe({
       next: (data) => {
         this.grados = data;
@@ -111,8 +115,13 @@ export class Dashboard implements OnInit, AfterViewInit {
       error: (err) => {
         console.error(err);
         this.loading = false;
+        this.errorCarga = 'No se pudieron cargar los grados. Inténtalo de nuevo en unos momentos.';
       }
     });
+  }
+
+  reintentarCarga() {
+    this.cargarGrados();
   }
 
   guardarGrado() {

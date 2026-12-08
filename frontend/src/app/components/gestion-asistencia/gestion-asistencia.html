@@ -87,7 +87,7 @@
                       'bg-success': item.estado === EstadoAsistencia.PRESENTE,
                       'bg-warning text-dark': item.estado === EstadoAsistencia.TARDE,
                       'bg-danger': item.estado === EstadoAsistencia.AUSENTE,
-                      'bg-info text-white': item.estado === EstadoAsistencia.EXCUSADO,
+                      'bg-info text-dark': item.estado === EstadoAsistencia.EXCUSADO,
                       'bg-secondary': !item.estado
                     }">
                       {{ item.estado || 'PENDIENTE' }}
