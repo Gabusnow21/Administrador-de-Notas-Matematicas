@@ -19,11 +19,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final Map<String, RateBucket> downloadBuckets = new ConcurrentHashMap<>();
     private final Map<String, RateBucket> checkNieBuckets = new ConcurrentHashMap<>();
     private final Map<String, RateBucket> boletaDataBuckets = new ConcurrentHashMap<>();
+    private final Map<String, RateBucket> reporteConfigBuckets = new ConcurrentHashMap<>();
 
     private static final int LOGIN_MAX_REQUESTS = 5;
     private static final int DOWNLOAD_MAX_REQUESTS = 10;
     private static final int CHECK_NIE_MAX_REQUESTS = 20;
     private static final int BOLETA_DATA_MAX_REQUESTS = 20;
+    private static final int REPORTE_CONFIG_MAX_REQUESTS = 20;
     private static final long WINDOW_MS = 60_000;
 
     @Override
@@ -61,10 +63,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
             }
         }
 
+        if (path.matches("/api/tickets/reporte-config/\\d{8}") && "GET".equalsIgnoreCase(request.getMethod())) {
+            if (!tryConsume(ip, reporteConfigBuckets, REPORTE_CONFIG_MAX_REQUESTS)) {
+                sendTooManyRequests(response, "Demasiadas solicitudes. Intenta de nuevo en un minuto.");
+                return;
+            }
+        }
+
         cleanExpiredBuckets(loginBuckets);
         cleanExpiredBuckets(downloadBuckets);
         cleanExpiredBuckets(checkNieBuckets);
         cleanExpiredBuckets(boletaDataBuckets);
+        cleanExpiredBuckets(reporteConfigBuckets);
 
         filterChain.doFilter(request, response);
     }

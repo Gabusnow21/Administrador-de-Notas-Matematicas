@@ -29,7 +29,6 @@ describe('ReporteConfigService', () => {
     localStorage.removeItem(`${REPORTE_CONFIG_STORAGE}:usuario:7`);
     localStorage.removeItem(`${REPORTE_CONFIG_STORAGE}:grado:1`);
     localStorage.removeItem(`${REPORTE_CONFIG_STORAGE}:publico:10179258`);
-    localStorage.removeItem('offlineUser');
   });
 
   /** Petición de plantilla para un ámbito concreto. */
@@ -195,38 +194,30 @@ describe('ReporteConfigService', () => {
     expect(config.conducta.bloques).toHaveLength(2);
   });
 
-  it('resolverPara fusiona global → grado → docente en orden', async () => {
-    const promesa = service.resolverPara(1, 7);
+  it('resolverParaEstudiante consulta la plantilla resuelta del docente', async () => {
+    const promesa = service.resolverParaEstudiante(1);
 
-    // Capa global
-    esperarConfig('global').flush({
-      encabezado: { codigo: 'GLOBAL', titulo: 'TÍTULO GLOBAL' },
-      estilos: { tamanoFuente: 12 },
-    });
-    await new Promise(resolve => setTimeout(resolve, 0));
-
-    // Capa del grado (cruda: resolver=false)
     httpMock
-      .expectOne(req => req.url === url && req.params.get('ambito') === 'grado:1' && req.params.get('resolver') === 'false')
-      .flush({ encabezado: { codigo: 'GRADO' } });
-    await new Promise(resolve => setTimeout(resolve, 0));
-
-    // Capa del docente (cruda)
-    httpMock
-      .expectOne(req => req.url === url && req.params.get('ambito') === 'usuario:7' && req.params.get('resolver') === 'false')
-      .flush({ encabezado: { titulo: 'TÍTULO DOCENTE' } });
+      .expectOne(`${environment.apiUrl}/configuracion/reporte-boleta/para-estudiante/1`)
+      .flush({ encabezado: { codigo: 'DOCENTE' } });
 
     const config = await promesa;
-    expect(config.encabezado.codigo).toBe('GRADO'); // el grado pisa la global
-    expect(config.encabezado.titulo).toBe('TÍTULO DOCENTE'); // el docente pisa al grado
-    expect(config.estilos.tamanoFuente).toBe(12); // lo no definido se hereda
+    expect(config.encabezado.codigo).toBe('DOCENTE');
+    // Lo no definido por el servidor usa los valores por defecto.
+    expect(config.conducta.bloques).toHaveLength(2);
   });
 
-  it('usuarioIdActual lee el id cacheado del login offline', () => {
-    localStorage.setItem('offlineUser', JSON.stringify({ id: 7, role: 'USER' }));
-    expect(service.usuarioIdActual()).toBe(7);
+  it('resolverParaEstudiante cae a la plantilla global sin conexión', async () => {
+    const promesa = service.resolverParaEstudiante(1);
 
-    localStorage.setItem('offlineUser', 'no-json');
-    expect(service.usuarioIdActual()).toBeNull();
+    httpMock
+      .expectOne(`${environment.apiUrl}/configuracion/reporte-boleta/para-estudiante/1`)
+      .error(new ProgressEvent('error'), { status: 0 });
+
+    await new Promise(resolve => setTimeout(resolve, 0));
+    esperarConfig('global').flush({ encabezado: { codigo: 'GLOBAL' } });
+
+    const config = await promesa;
+    expect(config.encabezado.codigo).toBe('GLOBAL');
   });
 });

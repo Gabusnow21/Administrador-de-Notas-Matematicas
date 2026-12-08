@@ -9,6 +9,33 @@
 
 ---
 
+## Estado de implementación
+
+### Objetivo 1 — Plantillas por grado y docente: COMPLETADO
+
+| Pieza | Estado |
+|---|---|
+| Claves por ámbito (`REPORTE_BOLETA`, `:grado:{id}`, `:usuario:{id}`) | ✅ |
+| Fusión global → grado → docente en el backend | ✅ |
+| `GET/PUT /api/configuracion/reporte-boleta?ambito=...` con autorización (ADMIN todo; docente su plantilla y sus grados) | ✅ |
+| `GET /api/configuracion/reporte-boleta/para-estudiante/{id}` (resolución para el docente autenticado) | ✅ |
+| `GET /api/tickets/reporte-config/{nie}` (padres, público, con rate limit) | ✅ |
+| `GET /api/usuarios/me` | ✅ |
+| Caché local por ámbito y resolución en la boleta del docente | ✅ |
+| UI: selector Global / Grado / Docente en `/configuracion/reportes` | ✅ |
+| Ruta `/mis-reportes` (teacherGuard) + enlace “Mi reporte” | ✅ |
+| Tests: unitarios de servicio/controlador (19), frontend (69), E2E de reportes | ✅ |
+
+**Limitación conocida**: sin conexión, la boleta del docente usa la plantilla
+global cacheada; la resolución por grado/docente requiere red.
+
+### Objetivo 2 — Escalabilidad por escuelas: PENDIENTE
+
+Sin cambios: requiere tabla `escuela`, `escuela_id` en usuarios/grados/
+estudiantes, filtro de tenant y rol `SUPER_ADMIN` (ver secciones siguientes).
+
+---
+
 ## Objetivo 1 — Plantillas asignables por docente
 
 ### 1.1 Modelo: ámbitos jerárquicos por clave

@@ -445,41 +445,28 @@ export class ReporteConfigService {
   }
 
   /**
-   * Resolución para el flujo autenticado (docente que genera boletas):
-   * global → grado del estudiante → plantilla del docente.
-   * Cada capa se pide en crudo para poder fusionarlas sin defaults.
+   * Plantilla efectiva para un estudiante en el flujo del docente autenticado.
+   * El backend resuelve global → grado del estudiante → docente autenticado.
+   * Sin conexión se usa la plantilla global cacheada.
    */
-  async resolverPara(gradoId?: number, usuarioId?: number): Promise<ReporteConfig> {
-    let resultado = await this.ensureLoaded(AMBITO_GLOBAL);
-
-    const ambitos: string[] = [];
-    if (gradoId) {
-      ambitos.push(`grado:${gradoId}`);
-    }
-    if (usuarioId) {
-      ambitos.push(`usuario:${usuarioId}`);
-    }
-
-    for (const ambito of ambitos) {
-      const capa = await this.capaRemota(ambito);
-      if (capa) {
-        resultado = fusionarConfig(resultado, capa);
-      }
-    }
-
-    return resultado;
-  }
-
-  /** Id del usuario en sesión, si quedó cacheado en el login offline. */
-  usuarioIdActual(): number | null {
-    if (!isPlatformBrowser(this.platformId)) return null;
+  async resolverParaEstudiante(estudianteId: number): Promise<ReporteConfig> {
     try {
-      const crudo = localStorage.getItem('offlineUser');
-      if (!crudo) return null;
-      const dato = JSON.parse(crudo) as { id?: number };
-      return typeof dato?.id === 'number' ? dato.id : null;
+      const respuesta = await this.http
+        .get<unknown>(`${this.apiUrl}/para-estudiante/${estudianteId}`)
+        .toPromise();
+
+      const dato =
+        typeof respuesta === 'string'
+          ? (JSON.parse(respuesta) as unknown)
+          : respuesta;
+
+      if (!dato || typeof dato !== 'object' || Object.keys(dato as object).length === 0) {
+        return this.ensureLoaded(AMBITO_GLOBAL);
+      }
+
+      return fusionarConfig(CONFIGURACION_REPORTE_POR_DEFECTO, dato);
     } catch {
-      return null;
+      return this.ensureLoaded(AMBITO_GLOBAL);
     }
   }
 
@@ -526,27 +513,6 @@ export class ReporteConfigService {
       this.config.set(config);
     }
     this.escribirCache(ambito, config);
-  }
-
-  /** Capa cruda de un ámbito (sin defaults) para fusionar en cascada. */
-  private async capaRemota(ambito: string): Promise<unknown | null> {
-    try {
-      const respuesta = await this.http
-        .get<unknown>(this.apiUrl, { params: { ambito, resolver: 'false' }, responseType: 'json' })
-        .toPromise();
-
-      const dato =
-        typeof respuesta === 'string'
-          ? (JSON.parse(respuesta) as unknown)
-          : respuesta;
-
-      if (!dato || typeof dato !== 'object' || Object.keys(dato as object).length === 0) {
-        return null;
-      }
-      return dato;
-    } catch {
-      return null;
-    }
   }
 
   private async obtenerRemoto(ambito: string): Promise<ReporteConfig | null> {    try {
