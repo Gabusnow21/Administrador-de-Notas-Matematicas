@@ -52,8 +52,7 @@ export class Login {
     this.errorMessage = '';
 
     this.authService.login(this.loginForm.value).subscribe({
-      next: (response) => {
-        console.log('Login exitoso:', response);
+      next: () => {
         this.isLoading = false;
         this.router.navigate(['/dashboard']); 
       },
