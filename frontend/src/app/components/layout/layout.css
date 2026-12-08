@@ -49,6 +49,32 @@
   transform: translateY(0);
 }
 
+/* Botón de Apariencia en la navbar (sigue el color del chrome) */
+.theme-open-btn {
+  background: rgba(255, 255, 255, 0);
+  border: 1px solid color-mix(in srgb, var(--navbar-fg, #ffffff) 25%, transparent);
+  border-radius: var(--radius-full);
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  color: var(--navbar-fg, #ffffff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+  cursor: pointer;
+}
+
+.theme-open-btn:hover {
+  background: var(--navbar-hover-bg, rgba(255, 255, 255, 0.15));
+  border-color: color-mix(in srgb, var(--navbar-fg, #ffffff) 50%, transparent);
+  transform: translateY(-1px);
+}
+
+.theme-open-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
 .dropdown-overlay {
   position: fixed;
   top: 0;

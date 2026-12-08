@@ -216,6 +216,22 @@ export class ThemeService {
     this.persistAndApply();
   }
 
+  /**
+   * Seleccionar un preset desde la UI. Si la personalización separada está
+   * activa, los colores custom se actualizan a los del nuevo preset para
+   * que el swatch siempre tenga efecto visible.
+   */
+  selectPalette(palette: PaletteId): void {
+    if (!PALETTE_IDS.includes(palette)) return;
+    this.paletteSignal.set(palette);
+    if (this.separateChromeSignal()) {
+      const chrome = getPalette(palette)[this.resolvedMode()];
+      this.navbarColorSignal.set(chrome.navbar);
+      this.sidebarColorSignal.set(chrome.sidebar);
+    }
+    this.persistAndApply();
+  }
+
   setSeparateChrome(separate: boolean): void {
     this.separateChromeSignal.set(separate);
     // Al activar por primera vez, precargar los colores del preset para que
