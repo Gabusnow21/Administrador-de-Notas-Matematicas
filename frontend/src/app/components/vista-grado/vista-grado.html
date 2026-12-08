@@ -5,7 +5,7 @@
       Gestión de Grado
     </h1>
     <div class="d-flex flex-wrap gap-2 header-buttons">
-      <button class="btn btn-warning text-white" [routerLink]="['/descargar-boleta']">
+      <button class="btn btn-warning" [routerLink]="['/descargar-boleta']">
         <i class="bi bi-file-earmark-pdf-fill me-1"></i> Boletas Temporales
       </button>
       <button class="btn btn-success" (click)="iniciarInscripcion()">
@@ -131,7 +131,7 @@
                       <i class="bi bi-journal-check"></i>
                     </button>
 
-                    <button class="btn btn-sm btn-warning text-white" 
+                    <button class="btn btn-sm btn-warning" 
                             (click)="editarEstudiante(est)"
                             title="Editar Datos">
                       <i class="bi bi-pencil-fill"></i>
@@ -172,7 +172,7 @@
                     title="Ver Notas">
               <i class="bi bi-journal-check"></i>
             </button>
-            <button class="btn btn-sm btn-warning text-white" 
+            <button class="btn btn-sm btn-warning" 
                     (click)="editarEstudiante(est)"
                     title="Editar Datos">
               <i class="bi bi-pencil-fill"></i>

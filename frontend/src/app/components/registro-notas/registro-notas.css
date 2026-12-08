@@ -73,7 +73,7 @@
 }
 
 .spreadsheet thead {
-  background: var(--color-text);
+  background: var(--color-primary-dark);
   color: var(--color-text-inverse);
   position: sticky;
   top: 0;
