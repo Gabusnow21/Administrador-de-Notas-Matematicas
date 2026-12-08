@@ -1,95 +1,154 @@
-
-<div class="mb-4 border-bottom pb-2">
-  <div class="container-fluid px-3 py-2">
-    <h1 class="h4 mb-0 fw-bold d-flex align-items-center text-primary gap-2">
-      <i class="bi bi-award-fill"></i>
+<header class="page-heading">
+  <div>
+    <h1 class="page-heading-title">
+      <i class="bi bi-journal-bookmark-fill" aria-hidden="true"></i>
       Gestión de Materias
     </h1>
+    <p class="page-heading-subtitle">Administra las asignaturas disponibles para los grados.</p>
+  </div>
+  <button type="button" class="btn btn-primary page-heading-action d-md-none" (click)="nuevaMateria()">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva materia
+  </button>
+</header>
+
+<div class="row g-3 g-md-4">
+  <!-- Formulario persistente solo en escritorio -->
+  <div class="col-md-4 d-none d-md-block">
+    <div class="card shadow-sm border-0 form-panel">
+      <div class="card-header py-3">
+        <h2 class="h5 card-title m-0">
+          @if (esEdicion) {
+            <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Editar materia
+          } @else {
+            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Nueva materia
+          }
+        </h2>
+      </div>
+      <div class="card-body">
+        <ng-container *ngTemplateOutlet="formularioMateria; context: { $implicit: 'desktop' }"></ng-container>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-8">
+    @if (loading) {
+      <div aria-live="polite">
+        <span class="visually-hidden">Cargando materias...</span>
+        <app-skeleton type="table" [rows]="5" [cols]="3"></app-skeleton>
+      </div>
+    }
+
+    @if (!loading && materias.length === 0) {
+      <div class="empty-state">
+        <i class="bi bi-journal-plus" aria-hidden="true"></i>
+        <h2 class="h5">Todavía no hay materias</h2>
+        <p>Crea la primera asignatura para comenzar a organizar los grados.</p>
+        <button type="button" class="btn btn-primary" (click)="nuevaMateria()">
+          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Crear materia
+        </button>
+      </div>
+    }
+
+    @if (!loading && materias.length > 0) {
+      <!-- Móvil: tarjetas compactas con acciones agrupadas -->
+      <div class="mobile-card-list d-md-none">
+        @for (mat of materias; track mat.id ?? mat.localId) {
+          <article class="mobile-list-card">
+            <div class="mobile-list-card-body">
+              <h2 class="mobile-list-card-title">{{ mat.nombre }}</h2>
+              <p class="mobile-list-card-meta">{{ mat.descripcion || 'Sin descripción' }}</p>
+            </div>
+            <app-action-menu
+              [items]="accionesMateria(mat)"
+              [label]="'Acciones para ' + mat.nombre"
+              menuTitle="Materia"
+              (selected)="ejecutarAccionMateria($event, mat)"
+            ></app-action-menu>
+          </article>
+        }
+      </div>
+
+      <!-- Escritorio: tabla -->
+      <div class="card shadow-sm border-0 d-none d-md-block">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Nombre</th>
+                <th>Descripción</th>
+                <th class="text-end pe-3"><span class="visually-hidden">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (mat of materias; track mat.id ?? mat.localId) {
+                <tr>
+                  <td class="ps-4 fw-semibold">{{ mat.nombre }}</td>
+                  <td class="text-muted small">{{ mat.descripcion || '-' }}</td>
+                  <td class="text-end pe-3">
+                    <app-action-menu
+                      [items]="accionesMateria(mat)"
+                      [label]="'Acciones para ' + mat.nombre"
+                      menuTitle="Materia"
+                      (selected)="ejecutarAccionMateria($event, mat)"
+                    ></app-action-menu>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
   </div>
 </div>
 
-  <div class="row">
-    
-    <div class="col-md-4 mb-4">
-      <div class="card shadow-sm border-0 sticky-top" style="top: 20px;">
-        <div class="card-header bg-white py-3">
-          <h5 class="card-title m-0 text-success">
-            @if (esEdicion) { <i class="bi bi-pencil-square"></i> Editar Materia } 
-            @else { <i class="bi bi-plus-circle"></i> Nueva Materia }
-          </h5>
-        </div>
-        <div class="card-body">
-          <form (ngSubmit)="guardar()">
-            
-            <div class="mb-3">
-              <label class="form-label">Nombre de la Materia</label>
-              <input type="text" class="form-control" [(ngModel)]="materiaForm.nombre" name="nombre" placeholder="Ej. Matemáticas" required>
-            </div>
+<!-- Un solo formulario compartido: columna desktop y sheet móvil -->
+<app-bottom-sheet
+  [open]="mostrarFormularioMovil"
+  [title]="esEdicion ? 'Editar materia' : 'Nueva materia'"
+  description="Los cambios se aplican a la lista al guardar."
+  (closed)="cerrarFormularioMovil()"
+>
+  <ng-container *ngTemplateOutlet="formularioMateria; context: { $implicit: 'movil' }"></ng-container>
+</app-bottom-sheet>
 
-            <div class="mb-3">
-              <label class="form-label">Descripción (Opcional)</label>
-              <textarea class="form-control" [(ngModel)]="materiaForm.descripcion" name="desc" rows="3"></textarea>
-            </div>
-
-            <div class="d-grid gap-2">
-              <button type="submit" class="btn btn-success" [disabled]="procesando || !materiaForm.nombre">
-                @if (procesando) { <span class="spinner-border spinner-border-sm"></span> } 
-                @else { {{ esEdicion ? 'Actualizar' : 'Guardar' }} }
-              </button>
-              
-              @if (esEdicion) {
-                <button type="button" class="btn btn-outline-secondary" (click)="cancelarEdicion()">Cancelar</button>
-              }
-            </div>
-
-          </form>
-        </div>
-      </div>
+<ng-template #formularioMateria let-contexto>
+  <form (ngSubmit)="guardar()" class="materia-form">
+    <div class="mb-3">
+      <label class="form-label" [for]="'materiaNombre-' + contexto">Nombre de la materia</label>
+      <input
+        [id]="'materiaNombre-' + contexto"
+        type="text"
+        class="form-control"
+        [(ngModel)]="materiaForm.nombre"
+        name="nombre"
+        placeholder="Ej. Matemáticas"
+        required
+      >
     </div>
 
-    <div class="col-md-8">
-      @if (loading) {
-        <div aria-live="polite">
-          <span class="visually-hidden">Cargando materias...</span>
-          <app-skeleton type="table" [rows]="5" [cols]="3"></app-skeleton>
-        </div>
-      }
-
-      @if (!loading && materias.length === 0) {
-        <div class="alert alert-info">No hay materias registradas.</div>
-      }
-
-      @if (!loading && materias.length > 0) {
-        <div class="card shadow-sm border-0">
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th class="ps-4">Nombre</th>
-                  <th>Descripción</th>
-                  <th class="text-end pe-4">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (mat of materias; track mat.id) {
-                  <tr>
-                    <td class="ps-4 fw-bold text-primary">{{ mat.nombre }}</td>
-                    <td class="text-muted small">{{ mat.descripcion || '-' }}</td>
-                    <td class="text-end pe-4">
-                      <button class="btn btn-sm btn-outline-warning me-2" (click)="editar(mat)">
-                        <i class="bi bi-pencil-fill"></i>
-                      </button>
-                      <button class="btn btn-sm btn-outline-danger" (click)="eliminar(mat)">
-                        <i class="bi bi-trash-fill"></i>
-                      </button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      }
+    <div class="mb-3">
+      <label class="form-label" [for]="'materiaDescripcion-' + contexto">Descripción (opcional)</label>
+      <textarea
+        [id]="'materiaDescripcion-' + contexto"
+        class="form-control"
+        [(ngModel)]="materiaForm.descripcion"
+        name="desc"
+        rows="3"
+      ></textarea>
     </div>
 
-  </div>
+    <div class="d-grid gap-2">
+      <button type="submit" class="btn btn-success" [disabled]="procesando || !materiaForm.nombre">
+        @if (procesando) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        } @else {
+          {{ esEdicion ? 'Actualizar' : 'Guardar' }}
+        }
+      </button>
+      @if (esEdicion) {
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelarEdicion()">Cancelar</button>
+      }
+    </div>
+  </form>
+</ng-template>

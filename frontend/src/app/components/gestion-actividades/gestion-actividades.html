@@ -1,227 +1,349 @@
-
-<div class="mb-4 border-bottom pb-2">
-  <div class="container-fluid px-3 py-2">
-    <h1 class="h4 mb-0 fw-bold d-flex align-items-center text-primary gap-2">
-      <i class="bi bi-award-fill"></i>
+<header class="page-heading">
+  <div>
+    <h1 class="page-heading-title">
+      <i class="bi bi-list-check" aria-hidden="true"></i>
       Gestión de Actividades
     </h1>
+    <p class="page-heading-subtitle">Organiza evaluaciones, ponderaciones y sub-actividades.</p>
   </div>
-</div>
+  @if (selMateria && selTrimestre) {
+    <button type="button" class="btn btn-primary page-heading-action d-md-none" (click)="nuevaActividad()">
+      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva actividad
+    </button>
+  }
+</header>
 
-  <div class="card shadow-sm mb-4 bg-light border-primary">
-    <div class="card-body">
-      <div class="row g-3">
-        <div class="col-md-6">
-          <label class="form-label fw-bold">Selecciona Materia:</label>
-          <select class="form-select" [(ngModel)]="selMateria" (change)="cargarActividades()">
-            <option [ngValue]="0">-- Seleccionar --</option>
-            @for (m of materias; track m.id)
-            { <option [ngValue]="m.id">{{ m.nombre }}</option> }
-          </select>
-        </div>
-        <div class="col-md-6">
-          <label class="form-label fw-bold">Selecciona Trimestre:</label>
-          <select class="form-select" [(ngModel)]="selTrimestre" (change)="cargarActividades()">
-            <option [ngValue]="0">-- Seleccionar --</option>
-            @for (t of trimestres; track t.id)
-            { <option [ngValue]="t.id">{{ t.nombre }}</option> }
-          </select>
-        </div>
-      </div>
+<section class="filters-card" aria-label="Filtros de actividades">
+  <div class="row g-3">
+    <div class="col-12 col-md-6">
+      <label class="form-label fw-semibold" for="filtroMateria">Materia</label>
+      <select id="filtroMateria" class="form-select" [(ngModel)]="selMateria" (change)="cargarActividades()">
+        <option [ngValue]="0">-- Seleccionar --</option>
+        @for (m of materias; track m.id ?? m.localId) {
+          <option [ngValue]="m.id">{{ m.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-12 col-md-6">
+      <label class="form-label fw-semibold" for="filtroTrimestre">Trimestre</label>
+      <select id="filtroTrimestre" class="form-select" [(ngModel)]="selTrimestre" (change)="cargarActividades()">
+        <option [ngValue]="0">-- Seleccionar --</option>
+        @for (t of trimestres; track t.id) {
+          <option [ngValue]="t.id">{{ t.nombre }}</option>
+        }
+      </select>
     </div>
   </div>
+</section>
 
-  @if (selMateria && selTrimestre) {
-  <div class="row">
-
-    <div class="col-md-4 mb-4">
-      <div class="card shadow-sm sticky-top" style="top: 20px;">
-        <div class="card-header bg-white py-3">
-          <h5 class="card-title m-0 text-success">
-            <span>{{ esEdicion ? 'Editar Actividad' : 'Nueva Actividad Principal' }}</span>
-          </h5>
+@if (selMateria && selTrimestre) {
+  <div class="row g-3 g-md-4">
+    <!-- Formulario persistente solo en escritorio -->
+    <div class="col-md-4 d-none d-md-block">
+      <div class="card shadow-sm border-0 form-panel">
+        <div class="card-header py-3">
+          <h2 class="h5 card-title m-0">{{ esEdicion ? 'Editar actividad' : 'Nueva actividad principal' }}</h2>
         </div>
         <div class="card-body">
-          <form (ngSubmit)="guardar()">
-            <div class="mb-3">
-              <label class="form-label">Nombre</label>
-              <input type="text" class="form-control" [(ngModel)]="actividadForm.nombre" name="nombre"
-                placeholder="Ej. Examen 1" required>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label">Ponderación (%)</label>
-              <input type="number" class="form-control" [(ngModel)]="actividadForm.ponderacion" name="ponderacion"
-                placeholder="Ej. 20" required>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label">Descripción</label>
-              <textarea class="form-control" [(ngModel)]="actividadForm.descripcion" name="desc" rows="2"></textarea>
-            </div>
-
-            <div class="form-check mb-3">
-              <input class="form-check-input" type="checkbox" [(ngModel)]="actividadForm.promedia" name="promedia"
-                id="promediaCheck">
-              <label class="form-check-label" for="promediaCheck">
-                Promediar notas de sub-actividades
-              </label>
-            </div>
-
-
-            <div class="d-grid gap-2">
-              <button type="submit" class="btn btn-success" [disabled]="procesando">
-                {{ esEdicion ? 'Actualizar' : 'Guardar' }}
-              </button>
-              @if (esEdicion) {
-              <button type="button" class="btn btn-outline-secondary" (click)="cancelarEdicion()">Cancelar</button>
-              }
-            </div>
-          </form>
+          <ng-container *ngTemplateOutlet="formularioActividad; context: { $implicit: 'desktop' }"></ng-container>
         </div>
       </div>
     </div>
 
-    <div class="col-md-8">
-      <div class="card shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-          <span>Actividades Registradas</span>
-          <span class="badge bg-primary">Ponderación Total: {{ ponderacionTotal }}%</span>
-        </div>
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th class="ps-4">Nombre</th>
-                <th>Pond.</th>
-                <th>Descripción</th>
-                <th class="text-end pe-4">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (act of actividades; track act.id) {
-              <tr class="table-light">
-                <td class="ps-4 fw-bold">{{ act.nombre }}</td>
-                <td><span class="badge bg-info text-dark">{{ act.ponderacion }}%</span></td>
-                <td class="small text-muted">{{ act.descripcion || '-' }}</td>
-                <td class="text-end pe-4">
-                  <button class="btn btn-sm btn-outline-primary me-2" (click)="verSubActividades(act)"
-                    title="Ver sub-actividades">
-                    <i class="bi bi-eye-fill"></i> ({{ act.subActividades?.length || 0 }})
-                  </button>
-                  <button class="btn btn-sm btn-outline-warning me-2" (click)="editar(act)" title="Editar">
-                    <i class="bi bi-pencil-fill"></i>
-                  </button>
-                  <button class="btn btn-sm btn-outline-danger" (click)="eliminar(act)" title="Eliminar">
-                    <i class="bi bi-trash-fill"></i>
-                  </button>
-                </td>
-              </tr>
-              }
-              @if (actividades.length === 0) {
-              <tr>
-                <td colspan="4" class="text-center py-4 text-muted">No hay actividades creadas para este filtro.</td>
-              </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+    <div class="col-12 col-md-8">
+      <div class="list-heading">
+        <h2 class="list-heading-title">Actividades registradas</h2>
+        <span class="badge text-bg-light border">Ponderación: {{ ponderacionTotal }}%</span>
       </div>
-    </div>
 
-  </div>
-  } @else {
-  <div class="alert alert-info text-center py-5">
-    <h4><i class="bi bi-arrow-up-circle me-2"></i>Selecciona Materia y Trimestre</h4>
-    <p class="mb-0">Para gestionar actividades, primero debes indicar el contexto académico arriba.</p>
-  </div>
-  }
+      @if (loadingActividades) {
+        <div aria-live="polite">
+          <span class="visually-hidden">Cargando actividades...</span>
+          <app-skeleton type="table" [rows]="5" [cols]="4"></app-skeleton>
+        </div>
+      }
 
-<!-- Modal para Sub-actividades -->
-@if (selectedActividad) {
-<div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-fullscreen-sm-down modal-dialog-scrollable">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">
-          @if(modoEdicionSubactividad) {
-          <span>{{ subActividadForm.id ? 'Editar' : 'Nueva' }} Sub-actividad</span>
-          } @else {
-          <span>Sub-actividades de: {{ selectedActividad.nombre }}</span>
+      @if (!loadingActividades && actividades.length === 0) {
+        <div class="empty-state">
+          <i class="bi bi-clipboard-plus" aria-hidden="true"></i>
+          <h3 class="h5">No hay actividades para este filtro</h3>
+          <p>Crea una actividad principal para comenzar a registrar evaluaciones.</p>
+          <button type="button" class="btn btn-primary" (click)="nuevaActividad()">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Crear actividad
+          </button>
+        </div>
+      }
+
+      @if (!loadingActividades && actividades.length > 0) {
+        <!-- Móvil: tarjetas con acciones agrupadas -->
+        <div class="mobile-card-list d-md-none">
+          @for (act of actividades; track act.id ?? act.localId) {
+            <article class="mobile-list-card">
+              <div class="mobile-list-card-body">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <h3 class="mobile-list-card-title">{{ act.nombre }}</h3>
+                  <span class="badge bg-primary-subtle text-primary-emphasis">{{ act.ponderacion }}%</span>
+                </div>
+                <p class="mobile-list-card-meta">{{ act.descripcion || 'Sin descripción' }}</p>
+                <p class="mobile-list-card-extra">
+                  <i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>
+                  {{ act.subActividades?.length || 0 }} sub-actividades
+                </p>
+              </div>
+              <app-action-menu
+                [items]="accionesActividad(act)"
+                [label]="'Acciones para ' + act.nombre"
+                menuTitle="Actividad"
+                (selected)="ejecutarAccionActividad($event, act)"
+              ></app-action-menu>
+            </article>
           }
-        </h5>
-        <button type="button" class="btn-close" (click)="cerrarModal()" aria-label="Close"></button>
+        </div>
+
+        <!-- Escritorio: tabla -->
+        <div class="card shadow-sm border-0 d-none d-md-block">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-4">Nombre</th>
+                  <th>Pond.</th>
+                  <th>Descripción</th>
+                  <th class="text-end pe-3"><span class="visually-hidden">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (act of actividades; track act.id ?? act.localId) {
+                  <tr>
+                    <td class="ps-4 fw-semibold">{{ act.nombre }}</td>
+                    <td><span class="badge bg-primary-subtle text-primary-emphasis">{{ act.ponderacion }}%</span></td>
+                    <td class="small text-muted">{{ act.descripcion || '-' }}</td>
+                    <td class="text-end pe-3">
+                      <app-action-menu
+                        [items]="accionesActividad(act)"
+                        [label]="'Acciones para ' + act.nombre"
+                        menuTitle="Actividad"
+                        (selected)="ejecutarAccionActividad($event, act)"
+                      ></app-action-menu>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="empty-state empty-state-hint">
+    <i class="bi bi-arrow-up-circle" aria-hidden="true"></i>
+    <h2 class="h5">Selecciona materia y trimestre</h2>
+    <p>Para gestionar actividades, primero indica el contexto académico.</p>
+  </div>
+}
+
+<!-- Formulario principal compartido entre columna desktop y sheet móvil -->
+<app-bottom-sheet
+  [open]="mostrarFormularioMovil"
+  [title]="esEdicion ? 'Editar actividad' : 'Nueva actividad principal'"
+  description="La ponderación total de las actividades principales no puede superar 100%."
+  (closed)="cerrarFormularioMovil()"
+>
+  <ng-container *ngTemplateOutlet="formularioActividad; context: { $implicit: 'movil' }"></ng-container>
+</app-bottom-sheet>
+
+<ng-template #formularioActividad let-contexto>
+  <form (ngSubmit)="guardar()">
+    <div class="mb-3">
+      <label class="form-label" [for]="'actividadNombre-' + contexto">Nombre</label>
+      <input
+        [id]="'actividadNombre-' + contexto"
+        type="text"
+        class="form-control"
+        [(ngModel)]="actividadForm.nombre"
+        name="nombre"
+        placeholder="Ej. Examen 1"
+        required
+      >
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" [for]="'actividadPonderacion-' + contexto">Ponderación (%)</label>
+      <input
+        [id]="'actividadPonderacion-' + contexto"
+        type="number"
+        class="form-control"
+        [(ngModel)]="actividadForm.ponderacion"
+        name="ponderacion"
+        placeholder="Ej. 20"
+        min="0"
+        max="100"
+        required
+      >
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" [for]="'actividadDescripcion-' + contexto">Descripción</label>
+      <textarea
+        [id]="'actividadDescripcion-' + contexto"
+        class="form-control"
+        [(ngModel)]="actividadForm.descripcion"
+        name="desc"
+        rows="2"
+      ></textarea>
+    </div>
+
+    <div class="form-check form-switch mb-3">
+      <input
+        class="form-check-input"
+        type="checkbox"
+        [(ngModel)]="actividadForm.promedia"
+        name="promedia"
+        [id]="'promediaCheck-' + contexto"
+      >
+      <label class="form-check-label" [for]="'promediaCheck-' + contexto">
+        Promediar notas de sub-actividades
+      </label>
+    </div>
+
+    <div class="d-grid gap-2">
+      <button type="submit" class="btn btn-success" [disabled]="procesando">
+        {{ esEdicion ? 'Actualizar' : 'Guardar' }}
+      </button>
+      @if (esEdicion) {
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelarEdicion()">Cancelar</button>
+      }
+    </div>
+  </form>
+</ng-template>
+
+<!-- Sub-actividades: modal en escritorio -->
+@if (selectedActividad && !mostrarSubActividadesMovil) {
+  <div class="modal fade show d-block subactivity-modal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title">
+            @if (modoEdicionSubactividad) {
+              {{ subActividadForm.id ? 'Editar' : 'Nueva' }} sub-actividad
+            } @else {
+              Sub-actividades de: {{ selectedActividad.nombre }}
+            }
+          </h2>
+          <button type="button" class="btn-close" (click)="cerrarModal()" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <ng-container *ngTemplateOutlet="contenidoSubActividades"></ng-container>
+        </div>
+        <div class="modal-footer">
+          <ng-container *ngTemplateOutlet="accionesSubActividades"></ng-container>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Sub-actividades: bottom sheet en móvil -->
+<app-bottom-sheet
+  [open]="selectedActividad !== null && mostrarSubActividadesMovil"
+  [title]="modoEdicionSubactividad ? (subActividadForm.id ? 'Editar sub-actividad' : 'Nueva sub-actividad') : 'Sub-actividades'"
+  [description]="selectedActividad ? selectedActividad.nombre + ' · ' + selectedActividad.ponderacion + '%' : ''"
+  (closed)="cerrarModal()"
+>
+  <ng-container *ngTemplateOutlet="contenidoSubActividades"></ng-container>
+  <div class="mobile-subactivity-footer">
+    <ng-container *ngTemplateOutlet="accionesSubActividades"></ng-container>
+  </div>
+</app-bottom-sheet>
+
+<ng-template #contenidoSubActividades>
+  @if (modoEdicionSubactividad) {
+    <form (ngSubmit)="guardarSubactividad()">
+      <div class="mb-3">
+        <label class="form-label" for="subActividadNombre">Nombre</label>
+        <input id="subActividadNombre" type="text" class="form-control" [(ngModel)]="subActividadForm.nombre" name="nombre" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="subActividadPonderacion">Ponderación (%)</label>
+        <input id="subActividadPonderacion" type="number" class="form-control" [(ngModel)]="subActividadForm.ponderacion" name="ponderacion" min="0" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="subActividadDescripcion">Descripción</label>
+        <textarea id="subActividadDescripcion" class="form-control" [(ngModel)]="subActividadForm.descripcion" name="desc" rows="2"></textarea>
+      </div>
+      <div class="d-grid gap-2 mt-4">
+        <button type="submit" class="btn btn-success" [disabled]="procesando">Guardar sub-actividad</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelarEdicionSubactividad()">Cancelar</button>
+      </div>
+    </form>
+  } @else {
+    @if (selectedActividad && selectedActividad.subActividades && selectedActividad.subActividades.length > 0) {
+      <!-- Móvil -->
+      <div class="subactivity-mobile-list d-md-none">
+        @for (sub of selectedActividad.subActividades; track sub.id ?? sub.localId) {
+          <article class="mobile-list-card">
+            <div class="mobile-list-card-body">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h3 class="mobile-list-card-title">{{ sub.nombre }}</h3>
+                <span class="badge text-bg-secondary">{{ sub.ponderacion }}%</span>
+              </div>
+              <p class="mobile-list-card-meta">{{ sub.descripcion || 'Sin descripción' }}</p>
+            </div>
+            <app-action-menu
+              [items]="accionesSubActividad()"
+              [label]="'Acciones para ' + sub.nombre"
+              menuTitle="Sub-actividad"
+              (selected)="ejecutarAccionSubActividad($event, sub)"
+            ></app-action-menu>
+          </article>
+        }
       </div>
 
-      <div class="modal-body">
-        @if (modoEdicionSubactividad) {
-        <form (ngSubmit)="guardarSubactividad()">
-          <div class="mb-3">
-            <label class="form-label">Nombre</label>
-            <input type="text" class="form-control" [(ngModel)]="subActividadForm.nombre" name="nombre" required>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Ponderación (%)</label>
-            <input type="number" class="form-control" [(ngModel)]="subActividadForm.ponderacion" name="ponderacion"
-              required>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Descripción</label>
-            <textarea class="form-control" [(ngModel)]="subActividadForm.descripcion" name="desc" rows="2"></textarea>
-          </div>
-          <div class="d-grid gap-2 mt-4">
-            <button type="submit" class="btn btn-success" [disabled]="procesando">Guardar Sub-actividad</button>
-            <button type="button" class="btn btn-outline-secondary" (click)="cancelarEdicionSubactividad()">
-              Cancelar
-            </button>
-          </div>
-        </form>
-        } @else {
-        @if (selectedActividad.subActividades && selectedActividad.subActividades.length > 0) {
-        <div class="table-responsive">
-        <table class="table table-hover">
-          <thead>
+      <!-- Escritorio -->
+      <div class="table-responsive d-none d-md-block">
+        <table class="table table-hover align-middle">
+          <thead class="table-light">
             <tr>
               <th>Nombre</th>
               <th>Ponderación</th>
               <th>Descripción</th>
-              <th class="text-end">Acciones</th>
+              <th class="text-end"><span class="visually-hidden">Acciones</span></th>
             </tr>
           </thead>
           <tbody>
-            @for (sub of selectedActividad.subActividades; track sub.id) {
-            <tr>
-              <td>{{ sub.nombre }}</td>
-              <td><span class="badge bg-secondary">{{ sub.ponderacion }}%</span></td>
-              <td class="small">{{ sub.descripcion || '-' }}</td>
-              <td class="text-end">
-                <button class="btn btn-sm btn-outline-warning me-2" (click)="editarSubactividad(sub)" title="Editar">
-                  <i class="bi bi-pencil-fill"></i>
-                </button>
-                <button class="btn btn-sm btn-outline-danger" (click)="eliminar(sub)" title="Eliminar">
-                  <i class="bi bi-trash-fill"></i>
-                </button>
-              </td>
-            </tr>
+            @for (sub of selectedActividad.subActividades; track sub.id ?? sub.localId) {
+              <tr>
+                <td>{{ sub.nombre }}</td>
+                <td><span class="badge text-bg-secondary">{{ sub.ponderacion }}%</span></td>
+                <td class="small">{{ sub.descripcion || '-' }}</td>
+                <td class="text-end">
+                  <app-action-menu
+                    [items]="accionesSubActividad()"
+                    [label]="'Acciones para ' + sub.nombre"
+                    menuTitle="Sub-actividad"
+                    (selected)="ejecutarAccionSubActividad($event, sub)"
+                  ></app-action-menu>
+                </td>
+              </tr>
             }
           </tbody>
         </table>
-        </div>
-        } @else {
-        <div class="alert alert-light text-center">No hay sub-actividades para mostrar.</div>
-        }
-        }
       </div>
+    } @else {
+      <div class="empty-state compact-empty">
+        <i class="bi bi-diagram-3" aria-hidden="true"></i>
+        <p>No hay sub-actividades para mostrar.</p>
+      </div>
+    }
+  }
+</ng-template>
 
-      <div class="modal-footer">
-        @if (!modoEdicionSubactividad) {
-        <button type="button" class="btn btn-primary" (click)="iniciarSubActividad()">
-          <i class="bi bi-plus-lg"></i> Nueva Sub-actividad
-        </button>
-        }
-        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cerrar</button>
-      </div>
-    </div>
-  </div>
-</div>
-}
+<ng-template #accionesSubActividades>
+  @if (!modoEdicionSubactividad) {
+    <button type="button" class="btn btn-primary" (click)="iniciarSubActividad()">
+      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva sub-actividad
+    </button>
+  }
+  <button type="button" class="btn btn-outline-secondary" (click)="cerrarModal()">Cerrar</button>
+</ng-template>
