@@ -135,10 +135,13 @@ export class ThemePanelComponent {
   private trapTab(event: KeyboardEvent): void {
     const panel = this.panelRef()?.nativeElement;
     if (!panel) return;
+    // Orden del documento garantizado (querySelectorAll puede agrupar por selector).
     const focusable = Array.from(
       panel.querySelectorAll<HTMLElement>(
         'button:not(:disabled), input:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
       ),
+    ).sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
     );
     if (!focusable.length) return;
     const first = focusable[0];

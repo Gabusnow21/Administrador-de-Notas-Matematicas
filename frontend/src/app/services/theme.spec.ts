@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 
 import {
+  THEME_PALETTES,
   THEME_STORAGE_KEY,
   ThemeService,
+  contrastRatio,
   foregroundForColor,
   mixHexColor,
   normalizeHexColor,
@@ -152,6 +154,18 @@ describe('theme color helpers', () => {
     expect(foregroundForColor('#1e3c72')).toBe('#ffffff');
     expect(foregroundForColor('#ffc107')).toBe('#111827');
     expect(foregroundForColor('#ffffff')).toBe('#111827');
+  });
+
+  it('every school palette meets WCAG AA contrast on navbar and sidebar', () => {
+    for (const palette of THEME_PALETTES) {
+      for (const mode of ['light', 'dark'] as const) {
+        for (const chrome of ['navbar', 'sidebar'] as const) {
+          const bg = palette[mode][chrome];
+          const ratio = contrastRatio(bg, foregroundForColor(bg));
+          expect(ratio, `${palette.id}/${mode}/${chrome} ${bg}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
   });
 
   it('mixes colors', () => {

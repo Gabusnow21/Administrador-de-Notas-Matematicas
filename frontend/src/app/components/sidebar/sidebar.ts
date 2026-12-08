@@ -1,10 +1,21 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Component, HostListener, PLATFORM_ID, inject, output } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  PLATFORM_ID,
+  inject,
+  output,
+  viewChild,
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { AuthService } from '../../services/auth';
+
+/** Preferencia del rail expandido en escritorio (en móvil el menú siempre arranca cerrado). */
+export const SIDEBAR_EXPANDED_STORAGE_KEY = 'edumath:sidebar-expanded';
 
 @Component({
   selector: 'app-sidebar',
@@ -25,8 +36,21 @@ export class SidebarComponent {
 
   isExpanded = false;
   private scrollLocked = false;
+  private returnFocusTo: HTMLElement | null = null;
+
+  private readonly sidebarNavRef = viewChild<ElementRef<HTMLElement>>('sidebarNav');
+  private readonly toggleButtonRef = viewChild<ElementRef<HTMLButtonElement>>('toggleButton');
 
   constructor() {
+    // Restaurar el rail expandido solo en escritorio: en móvil el overlay
+    // nunca debe aparecer abierto al cargar.
+    if (this.isBrowser && !this.isMobileViewport()) {
+      try {
+        this.isExpanded = this.document.defaultView?.localStorage.getItem(SIDEBAR_EXPANDED_STORAGE_KEY) === 'true';
+      } catch {
+        /* storage bloqueado: arranca colapsado */
+      }
+    }
     // En móvil el menú es overlay: al cambiar de ruta se cierra solo.
     this.router.events
       .pipe(
@@ -62,19 +86,72 @@ export class SidebarComponent {
     this.themeRequested.emit();
   }
 
-  @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.isExpanded) this.setExpanded(false);
   }
 
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeydown(event: KeyboardEvent): void {
+    if (!this.isExpanded) return;
+    if (event.key === 'Escape') {
+      this.onEscape();
+    } else if (event.key === 'Tab' && this.isMobileViewport()) {
+      this.trapTab(event);
+    }
+  }
+
   private setExpanded(value: boolean): void {
+    const wasExpanded = this.isExpanded;
     this.isExpanded = value;
     if (!this.isBrowser) return;
+
+    // Persistir solo cambios hechos en escritorio (el botón "Más" móvil no
+    // debe pisar la preferencia del rail).
+    if (!this.isMobileViewport()) {
+      try {
+        this.document.defaultView?.localStorage.setItem(SIDEBAR_EXPANDED_STORAGE_KEY, String(value));
+      } catch {
+        /* storage bloqueado: la preferencia queda en memoria */
+      }
+    }
+
     if (value && this.isMobileViewport()) {
+      this.returnFocusTo = this.document.activeElement as HTMLElement | null;
       this.document.body.style.overflow = 'hidden';
       this.scrollLocked = true;
+      // Llevar el foco al menú recién abierto (tras aplicar la clase expanded).
+      queueMicrotask(() => this.toggleButtonRef()?.nativeElement.focus({ preventScroll: true }));
     } else {
       this.unlockScroll();
+      if (wasExpanded && this.returnFocusTo) {
+        const target = this.returnFocusTo;
+        this.returnFocusTo = null;
+        if (this.document.contains(target)) target.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  /** Atrapa el Tab dentro del overlay móvil mientras está abierto. */
+  private trapTab(event: KeyboardEvent): void {
+    const nav = this.sidebarNavRef()?.nativeElement;
+    if (!nav) return;
+    // querySelectorAll con varios selectores no siempre devuelve el orden
+    // del documento: se ordena explícitamente por posición en el DOM.
+    const focusable = Array.from(
+      nav.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)'),
+    ).sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    );
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = this.document.activeElement;
+    if (event.shiftKey && (active === first || !nav.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !nav.contains(active))) {
+      event.preventDefault();
+      first.focus();
     }
   }
 

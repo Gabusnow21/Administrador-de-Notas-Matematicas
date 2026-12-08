@@ -126,6 +126,14 @@ export function foregroundForColor(hex: string): string {
   return relativeLuminance(hex) > 0.35 ? '#111827' : '#ffffff';
 }
 
+/** Ratio de contraste WCAG entre dos colores (1 = idénticos, 21 = blanco/negro). */
+export function contrastRatio(a: string, b: string): number {
+  const l1 = relativeLuminance(a);
+  const l2 = relativeLuminance(b);
+  const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 /** Mezcla `hex` con `target` en `percent` (0-100) hacia el target. */
 export function mixHexColor(hex: string, target: string, percent: number): string {
   const from = normalizeHexColor(hex);
