@@ -9,7 +9,6 @@
     "test": "ng test",
     "test:e2e": "cypress run",
     "test:e2e:open": "cypress open",
-    "test:e2e:open": "cypress open",
     "serve:ssr:frontend": "node dist/frontend/server/server.mjs"
   },
   "prettier": {

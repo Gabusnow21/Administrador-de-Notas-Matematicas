@@ -21,13 +21,16 @@
 | `GET /api/configuracion/reporte-boleta/para-estudiante/{id}` (resolución para el docente autenticado) | ✅ |
 | `GET /api/tickets/reporte-config/{nie}` (padres, público, con rate limit) | ✅ |
 | `GET /api/usuarios/me` | ✅ |
+| `GET /api/configuracion/reporte-boleta/resueltos` (capas para offline) | ✅ |
 | Caché local por ámbito y resolución en la boleta del docente | ✅ |
+| Offline del docente: capas global/grado/docente descargadas al sincronizar | ✅ |
 | UI: selector Global / Grado / Docente en `/configuracion/reportes` | ✅ |
 | Ruta `/mis-reportes` (teacherGuard) + enlace “Mi reporte” | ✅ |
 | Tests: unitarios de servicio/controlador (19), frontend (69), E2E de reportes | ✅ |
 
-**Limitación conocida**: sin conexión, la boleta del docente usa la plantilla
-global cacheada; la resolución por grado/docente requiere red.
+**Offline**: en cada sincronización se descargan las capas (global, docente y
+sus grados). Sin conexión, la boleta resuelve global → grado → docente con esa
+última copia y cae a la plantilla global si aún no hay caché.
 
 ### Objetivo 2 — Escalabilidad por escuelas: PENDIENTE
 
