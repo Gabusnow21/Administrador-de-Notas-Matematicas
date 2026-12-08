@@ -47,6 +47,12 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioRepository.findByActivoTrue());
     }
 
+    // Datos del usuario autenticado (el docente necesita su id para su plantilla)
+    @GetMapping("/me")
+    public ResponseEntity<Usuario> getMe() {
+        return ResponseEntity.ok(getCurrentUser());
+    }
+
     @GetMapping("/teachers")
     public ResponseEntity<List<Usuario>> getTeachers() {
         return ResponseEntity.ok(usuarioRepository.findByRoleAndActivoTrue(Role.USER));

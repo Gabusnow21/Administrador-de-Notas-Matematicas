@@ -23,6 +23,7 @@ import dev.gabus.dto.Trimestre.Trimestre;
 import dev.gabus.dto.Trimestre.TrimestreRepository;
 import dev.gabus.dto.Calificacion.Calificacion;
 import dev.gabus.dto.Calificacion.CalificacionRepository;
+import dev.gabus.service.ReporteConfiguracionService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -32,6 +33,7 @@ public class TicketController {
 
     private final EstudianteRepository estudianteRepository;
     private final ReporteService reporteService;
+    private final ReporteConfiguracionService reporteConfiguracionService;
     private final CalificacionRepository calificacionRepository;
     private final ActividadRepository actividadRepository;
     private final MateriaRepository materiaRepository;
@@ -144,5 +146,30 @@ public class TicketController {
         } catch (Exception e) {
             return ResponseEntity.internalServerError().build();
         }
+    }
+
+    /**
+     * Plantilla del reporte efectiva para el estudiante (por NIE), usada por la
+     * vista pública de padres: global → grado → docente del grado.
+     * No expone plantillas de otros docentes ni datos sensibles.
+     */
+    @GetMapping("/reporte-config/{nie}")
+    public ResponseEntity<?> getReporteConfig(@PathVariable String nie) {
+        if (nie == null || nie.length() != 8) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        Estudiante estudiante = estudianteRepository.findByCodigoProgresoAndActivoTrue(nie)
+                .orElse(null);
+        if (estudiante == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Long gradoId = estudiante.getGrado() != null ? estudiante.getGrado().getId() : null;
+        Long profesorId = estudiante.getGrado() != null && estudiante.getGrado().getProfesor() != null
+                ? estudiante.getGrado().getProfesor().getId()
+                : null;
+
+        return ResponseEntity.ok(reporteConfiguracionService.resolver(gradoId, profesorId));
     }
 }
