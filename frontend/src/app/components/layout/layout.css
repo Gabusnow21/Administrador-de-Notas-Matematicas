@@ -14,7 +14,8 @@
   height: 4rem;
   padding: 0 var(--space-6);
   backdrop-filter: blur(8px);
-  background-color: rgba(13, 110, 253, 0.95) !important;
+  background-color: var(--navbar-bg, #1e3c72) !important;
+  color: var(--navbar-fg, #ffffff);
 }
 
 .navbar-brand {
@@ -25,11 +26,11 @@
 
 .user-dropdown-btn {
   background: rgba(255, 255, 255, 0);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid color-mix(in srgb, var(--navbar-fg, #ffffff) 25%, transparent);
   border-radius: var(--radius-full);
   padding: 0.4rem 1rem;
   transition: all var(--transition-fast);
-  color: white;
+  color: var(--navbar-fg, #ffffff);
   display: flex;
   align-items: center;
   text-decoration: none;
@@ -38,8 +39,8 @@
 }
 
 .user-dropdown-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.5);
+  background: var(--navbar-hover-bg, rgba(255, 255, 255, 0.15));
+  border-color: color-mix(in srgb, var(--navbar-fg, #ffffff) 50%, transparent);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
@@ -163,9 +164,9 @@
   top: -0.5rem;
   width: 48px;
   height: 48px;
-  background: var(--color-primary);
+  background: var(--navbar-bg, var(--color-primary));
   border-radius: 50%;
-  box-shadow: 0 2px 12px rgba(13, 110, 253, 0.35);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--navbar-bg, var(--color-primary)) 45%, transparent);
   transition: all var(--transition-fast);
 }
 
@@ -176,7 +177,7 @@
 }
 
 .bottom-nav-home i {
-  color: white;
+  color: var(--navbar-fg, #ffffff);
   font-size: 1.4rem;
 }
 
@@ -186,8 +187,8 @@
 }
 
 .bottom-nav-home.active::before {
-  background: var(--color-primary-hover);
-  box-shadow: 0 4px 16px rgba(13, 110, 253, 0.45);
+  background: var(--navbar-hover-bg, var(--color-primary-hover));
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--navbar-bg, var(--color-primary)) 55%, transparent);
 }
 
 .bottom-nav-home:active::before {

@@ -47,6 +47,21 @@
   --color-border: #e2e8f0;
   --color-border-light: #f1f5f9;
 
+  /* ── Chrome (navbar/sidebar) — los fija ThemeService en <html> style ── */
+  --navbar-bg: #1e3c72;
+  --navbar-fg: #ffffff;
+  --navbar-hover-bg: #2a5298;
+  --sidebar-bg: #17305c;
+  --sidebar-fg: #ffffff;
+  --sidebar-link-color: rgba(255, 255, 255, 0.8);
+  --sidebar-link-hover-color: #ffffff;
+  --sidebar-link-hover-bg: rgba(255, 255, 255, 0.08);
+  --sidebar-link-active-bg: rgba(255, 255, 255, 0.15);
+  --sidebar-active-border: #ffffff;
+
+  /* Patrón de puntos del fondo (body::before) */
+  --color-dot-pattern: rgba(13, 110, 253, 0.04);
+
   /* ── Shadows ───────────────────────────────────── */
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
@@ -98,6 +113,68 @@
   --transition-fast: 0.15s ease;
   --transition-base: 0.25s ease;
   --transition-slow: 0.35s ease;
+}
+
+/* ── Dark theme tokens ───────────────────────────────
+   Se activan con <html data-theme="dark" data-bs-theme="dark">,
+   que aplica ThemeService (Fase 1). Las variables de chrome
+   (navbar/sidebar) casi siempre vienen inline desde el servicio según la
+   paleta elegida; estos defaults solo cubren el caso sin JS. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-primary: #3b82f6;
+  --color-primary-hover: #60a5fa;
+  --color-primary-light: rgba(59, 130, 246, 0.18);
+  --color-primary-dark: #1e3c72;
+  --color-primary-darker: #2a5298;
+
+  --color-accent: #818cf8;
+  --color-accent-dark: #6366f1;
+  --color-accent-light: rgba(129, 140, 248, 0.18);
+
+  --color-success: #22c55e;
+  --color-success-light: rgba(34, 197, 94, 0.16);
+  --color-danger: #f87171;
+  --color-danger-light: rgba(248, 113, 113, 0.16);
+  --color-info: #38bdf8;
+  --color-info-light: rgba(56, 189, 248, 0.16);
+
+  --color-bg: #0f172a;
+  --color-bg-alt: #16213a;
+  --color-surface: #1e293b;
+  --color-surface-raised: #26334e;
+  --color-surface-overlay: rgba(0, 0, 0, 0.65);
+
+  --color-text: #e2e8f0;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-text-light: #64748b;
+  --color-text-inverse: #ffffff;
+
+  --color-border: #334155;
+  --color-border-light: #2a3a52;
+
+  --navbar-bg: #162a4f;
+  --navbar-fg: #ffffff;
+  --navbar-hover-bg: #1e3c72;
+  --sidebar-bg: #122541;
+  --sidebar-fg: #ffffff;
+  --sidebar-link-color: rgba(255, 255, 255, 0.75);
+  --sidebar-link-hover-color: #ffffff;
+  --sidebar-link-hover-bg: rgba(255, 255, 255, 0.1);
+  --sidebar-link-active-bg: rgba(255, 255, 255, 0.18);
+  --sidebar-active-border: #ffffff;
+
+  --color-dot-pattern: rgba(96, 165, 250, 0.08);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.45), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.35);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.55), 0 10px 10px -5px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 /* ── Global Base Styles ─────────────────────────── */
@@ -166,7 +243,7 @@ body::before {
   inset: 0;
   z-index: -2;
   background-image:
-    radial-gradient(circle at center, rgba(13, 110, 253, 0.04) 1px, transparent 1px);
+    radial-gradient(circle at center, var(--color-dot-pattern) 1px, transparent 1px);
   background-size: 32px 32px;
   pointer-events: none;
 }
