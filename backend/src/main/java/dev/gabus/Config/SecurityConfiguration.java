@@ -52,9 +52,8 @@ public class SecurityConfiguration {
             
             .requestMatchers("/api/tickets/**").permitAll()
             
-            // Plantilla del reporte: lectura pública (padres sin sesión),
-            // escritura restringida a ADMIN en ConfiguracionController.
-            .requestMatchers(HttpMethod.GET, "/api/configuracion/reporte-boleta").permitAll()
+            // La plantilla del reporte requiere sesión: la vista pública usa
+            // /api/tickets/reporte-config/{nie}, que resuelve el ámbito del estudiante.
             
             .requestMatchers("/").permitAll()
             .requestMatchers("/error").permitAll()

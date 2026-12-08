@@ -1,43 +1,44 @@
 package dev.gabus.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import dev.gabus.dto.Configuracion.ConfiguracionSistema;
 import dev.gabus.dto.Configuracion.ConfiguracionSistemaRepository;
-import dev.gabus.dto.Configuracion.ReporteConfiguracion;
-import dev.gabus.dto.Configuracion.ReporteConfiguracionRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import dev.gabus.dto.Grado.GradoRepository;
+import dev.gabus.dto.Usuario.Usuario;
+import dev.gabus.dto.Usuario.UsuarioRepository;
+import dev.gabus.service.ReporteConfiguracionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/configuracion")
 public class ConfiguracionController {
 
-    @Autowired
-    private ConfiguracionSistemaRepository configuracionRepository;
-
-    @Autowired
-    private ReporteConfiguracionRepository reporteConfiguracionRepository;
-
-    @Autowired
-    private ObjectMapper objectMapper;
-
     private static final String TOKEN_NAME_KEY = "TOKEN_NAME";
 
-    /** Clave lógica de la plantilla de la boleta. */
-    private static final String CLAVE_REPORTE_BOLETA = "REPORTE_BOLETA";
+    private final ConfiguracionSistemaRepository configuracionRepository;
+    private final ReporteConfiguracionService reporteConfiguracionService;
+    private final UsuarioRepository usuarioRepository;
+    private final GradoRepository gradoRepository;
 
-    /** Tamaño máximo del JSON de configuración (coincide con el frontend: 2 MB). */
-    private static final int MAX_JSON_REPORTE = 2 * 1024 * 1024;
+    public ConfiguracionController(
+            ConfiguracionSistemaRepository configuracionRepository,
+            ReporteConfiguracionService reporteConfiguracionService,
+            UsuarioRepository usuarioRepository,
+            GradoRepository gradoRepository) {
+        this.configuracionRepository = configuracionRepository;
+        this.reporteConfiguracionService = reporteConfiguracionService;
+        this.usuarioRepository = usuarioRepository;
+        this.gradoRepository = gradoRepository;
+    }
 
     // Obtener el nombre del token
     @GetMapping("/token-name")
@@ -56,7 +57,7 @@ public class ConfiguracionController {
         configuracionRepository.save(config);
         return ResponseEntity.ok(config);
     }
-    
+
     // Endpoint genérico para obtener todas las configuraciones
     @GetMapping
     public List<ConfiguracionSistema> getAllConfiguraciones() {
@@ -68,65 +69,145 @@ public class ConfiguracionController {
     // ==============================================================
 
     /**
-     * Devuelve la plantilla del reporte en JSON.
-     * Punto de lectura público: la página de padres (/descargar-boleta) no tiene sesión
-     * y necesita la plantilla para generar el PDF.
+     * Devuelve la plantilla del reporte para un ámbito:
+     * {@code global}, {@code grado:{id}} o {@code usuario:{id}}.
+     *
+     * <p>Si el ámbito no tiene plantilla propia se devuelve la efectiva
+     * (global + capas heredadas) para que el editor parta de los valores
+     * vigentes. La lectura de la plantilla global está disponible para
+     * cualquier usuario autenticado; los ámbitos de grado solo para el
+     * docente asignado y los de docente solo para él mismo.</p>
      */
     @GetMapping(value = "/reporte-boleta", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<JsonNode> obtenerReporteBoleta() {
-        String json = reporteConfiguracionRepository.findById(CLAVE_REPORTE_BOLETA)
-                .map(ReporteConfiguracion::getValorJson)
-                .orElse(null);
+    public ResponseEntity<JsonNode> obtenerReporteBoleta(
+            @RequestParam(defaultValue = "global") String ambito,
+            @RequestParam(defaultValue = "true") boolean resolver,
+            Authentication authentication) {
 
-        if (json == null || json.isBlank()) {
-            return ResponseEntity.ok(objectMapper.createObjectNode());
+        String clave = claveDesdeAmbito(ambito);
+
+        if (!puedeLeer(clave, authentication)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "No tienes permisos para consultar esta plantilla.");
         }
 
-        try {
-            JsonNode nodo = objectMapper.readTree(json);
-            return ResponseEntity.ok(nodo.isObject() ? nodo : objectMapper.createObjectNode());
-        } catch (JsonProcessingException e) {
-            // JSON corrupto: el frontend usará sus valores por defecto.
-            return ResponseEntity.ok(objectMapper.createObjectNode());
+        ObjectNode propio = reporteConfiguracionService.obtener(clave);
+        if (propio.size() > 0 || !resolver) {
+            return ResponseEntity.ok(propio);
         }
+
+        return ResponseEntity.ok(reporteConfiguracionService.resolverAmbito(clave));
     }
 
     /**
-     * Guarda la plantilla del reporte. Solo administradores.
-     * El JSON se valida aquí para no guardar configuraciones corruptas.
+     * Guarda la plantilla de un ámbito. El ADMIN puede editar cualquiera;
+     * un docente solo su plantilla y las de los grados donde es profesor.
      */
     @PutMapping(
             value = "/reporte-boleta",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<?> guardarReporteBoleta(@RequestBody JsonNode config) {
-        if (config == null || !config.isObject() || config.size() == 0) {
-            return ResponseEntity.badRequest()
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("message", "La configuración debe ser un objeto JSON."));
+    public ResponseEntity<?> guardarReporteBoleta(
+            @RequestBody JsonNode config,
+            @RequestParam(defaultValue = "global") String ambito,
+            Authentication authentication) {
+
+        String clave = claveDesdeAmbito(ambito);
+
+        if (!puedeEscribir(clave, authentication)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "No tienes permisos para editar esta plantilla.");
         }
 
-        String json;
-        try {
-            json = objectMapper.writeValueAsString(config);
-        } catch (JsonProcessingException e) {
-            return ResponseEntity.badRequest()
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("message", "La configuración no es JSON válido."));
+        return ResponseEntity.ok(reporteConfiguracionService.guardar(clave, config));
+    }
+
+    // ------------------------------------------------------------------
+    // Ámbitos y autorización
+    // ------------------------------------------------------------------
+
+    /** Traduce el parámetro de ámbito a la clave de almacenamiento. */
+    private String claveDesdeAmbito(String ambito) {
+        if (ambito == null || ambito.isBlank() || "global".equalsIgnoreCase(ambito)) {
+            return reporteConfiguracionService.claveGlobal();
         }
 
-        if (json.length() > MAX_JSON_REPORTE) {
-            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("message", "La configuración supera el tamaño máximo de 2 MB."));
+        String[] partes = ambito.split(":");
+        if (partes.length == 2) {
+            try {
+                long id = Long.parseLong(partes[1]);
+                if ("grado".equals(partes[0])) {
+                    return reporteConfiguracionService.claveGrado(id);
+                }
+                if ("usuario".equals(partes[0])) {
+                    return reporteConfiguracionService.claveUsuario(id);
+                }
+            } catch (NumberFormatException e) {
+                // Se resuelve como ámbito inválido abajo.
+            }
         }
 
-        ReporteConfiguracion registro = reporteConfiguracionRepository.findById(CLAVE_REPORTE_BOLETA)
-                .orElseGet(() -> ReporteConfiguracion.builder().clave(CLAVE_REPORTE_BOLETA).build());
-        registro.setValorJson(json);
-        reporteConfiguracionRepository.save(registro);
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Ámbito inválido. Use global, grado:{id} o usuario:{id}.");
+    }
 
-        return ResponseEntity.ok(config);
+    private boolean esAdmin(Authentication authentication) {
+        return authentication != null
+                && authentication.isAuthenticated()
+                && authentication.getAuthorities().stream()
+                        .anyMatch(a -> "ADMIN".equals(a.getAuthority()));
+    }
+
+    private Usuario usuarioActual(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            return null;
+        }
+        return usuarioRepository.findByUsername(authentication.getName()).orElse(null);
+    }
+
+    private boolean puedeLeer(String clave, Authentication authentication) {
+        if (esAdmin(authentication)) {
+            return true;
+        }
+        Usuario usuario = usuarioActual(authentication);
+        if (usuario == null) {
+            return false;
+        }
+        // La plantilla global se puede consultar (solo lectura) para previsualizar.
+        if (reporteConfiguracionService.claveGlobal().equals(clave)) {
+            return true;
+        }
+        return esSuAmbito(clave, usuario);
+    }
+
+    private boolean puedeEscribir(String clave, Authentication authentication) {
+        if (esAdmin(authentication)) {
+            return true;
+        }
+        Usuario usuario = usuarioActual(authentication);
+        if (usuario == null) {
+            return false;
+        }
+        // La plantilla global solo la edita el ADMIN.
+        if (reporteConfiguracionService.claveGlobal().equals(clave)) {
+            return false;
+        }
+        return esSuAmbito(clave, usuario);
+    }
+
+    /** El docente solo gestiona su propia plantilla y la de sus grados. */
+    private boolean esSuAmbito(String clave, Usuario usuario) {
+        if (reporteConfiguracionService.esUsuario(clave)) {
+            return usuario.getId().equals(reporteConfiguracionService.usuarioIdDeClave(clave));
+        }
+        if (reporteConfiguracionService.esGrado(clave)) {
+            Long gradoId = reporteConfiguracionService.gradoIdDeClave(clave);
+            return gradoRepository.findById(gradoId)
+                    .map(grado -> grado.getProfesor() != null
+                            && usuario.getId().equals(grado.getProfesor().getId()))
+                    .orElse(false);
+        }
+        return false;
     }
 }
