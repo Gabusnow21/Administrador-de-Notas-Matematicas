@@ -75,7 +75,7 @@
             }
 
             <div class="col-md d-flex align-items-center">
-              <span class="badge bg-light text-dark border">Editando: {{ etiquetaAmbito }}</span>
+              <span class="badge bg-light text-body border">Editando: {{ etiquetaAmbito }}</span>
             </div>
           </div>
 
@@ -122,7 +122,9 @@
           <button
             type="button"
             class="nav-link"
+            role="tab"
             [class.active]="pestana === p.id"
+            [attr.aria-selected]="pestana === p.id"
             (click)="seleccionarPestana(p.id)"
           >
             <i class="bi {{ p.icono }} me-1"></i>{{ p.etiqueta }}
@@ -237,11 +239,13 @@
                 }
 
                 @for (linea of borrador.encabezado.lineasContacto; track $index) {
-                  <div class="contacto-fila input-group input-group-sm mb-2">
+                  <!-- Escritorio: fila compacta -->
+                  <div class="contacto-fila input-group input-group-sm mb-2 d-none d-md-flex">
                     <button
                       class="btn btn-outline-secondary"
                       type="button"
                       title="Subir"
+                      aria-label="Subir línea de contacto"
                       [disabled]="$index === 0"
                       (click)="moverLineaContacto($index, -1)"
                     >
@@ -251,6 +255,7 @@
                       class="btn btn-outline-secondary"
                       type="button"
                       title="Bajar"
+                      aria-label="Bajar línea de contacto"
                       [disabled]="$index === borrador.encabezado.lineasContacto.length - 1"
                       (click)="moverLineaContacto($index, 1)"
                     >
@@ -262,26 +267,58 @@
                       [(ngModel)]="linea.texto"
                       (ngModelChange)="marcarSucio()"
                       placeholder="Email, dirección o teléfono"
+                      aria-label="Texto de la línea de contacto"
                     />
                     <div class="input-group-text">
                       <input
                         class="form-check-input mt-0 me-1"
                         type="checkbox"
-                        [id]="'negrita-' + $index"
+                        [id]="'negrita-desktop-' + $index"
                         [(ngModel)]="linea.negrita"
                         (ngModelChange)="marcarSucio()"
                       />
-                      <label class="small" [for]="'negrita-' + $index">Negrita</label>
+                      <label class="small" [for]="'negrita-desktop-' + $index">Negrita</label>
                     </div>
                     <button
                       class="btn btn-outline-danger"
                       type="button"
                       title="Eliminar"
+                      aria-label="Eliminar línea de contacto"
                       (click)="eliminarLineaContacto($index)"
                     >
                       <i class="bi bi-trash"></i>
                     </button>
                   </div>
+
+                  <!-- Móvil: texto completo y acciones agrupadas -->
+                  <article class="contacto-mobile-card d-md-none">
+                    <input
+                      type="text"
+                      class="form-control"
+                      [(ngModel)]="linea.texto"
+                      (ngModelChange)="marcarSucio()"
+                      placeholder="Email, dirección o teléfono"
+                      aria-label="Texto de la línea de contacto"
+                    />
+                    <div class="contacto-mobile-toolbar">
+                      <label class="negrita-chip" [for]="'negrita-movil-' + $index">
+                        <input
+                          class="form-check-input"
+                          type="checkbox"
+                          [id]="'negrita-movil-' + $index"
+                          [(ngModel)]="linea.negrita"
+                          (ngModelChange)="marcarSucio()"
+                        />
+                        <span>Negrita</span>
+                      </label>
+                      <app-action-menu
+                        [items]="accionesLineaContacto($index)"
+                        [label]="'Acciones para la línea ' + ($index + 1)"
+                        menuTitle="Línea de contacto"
+                        (selected)="ejecutarAccionLineaContacto($event, $index)"
+                      ></app-action-menu>
+                    </div>
+                  </article>
                 }
               </div>
 
@@ -587,26 +624,25 @@
               @for (bloque of borrador.conducta.bloques; track bloque.id; let i = $index) {
                 <div class="col-12">
                   <div class="bloque-card">
-                    <div class="d-flex gap-2 align-items-center flex-wrap mb-3">
+                    <div class="bloque-header">
                       <input
                         type="text"
-                        class="form-control form-control-sm fw-bold bloque-titulo"
+                        class="form-control fw-bold bloque-titulo"
                         [(ngModel)]="bloque.titulo"
                         (ngModelChange)="marcarSucio()"
                         aria-label="Título del bloque"
                       />
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-outline-danger"
-                        (click)="eliminarBloque(i)"
-                        title="Eliminar bloque"
-                      >
-                        <i class="bi bi-trash"></i>
-                      </button>
+                      <app-action-menu
+                        [items]="accionesBloque()"
+                        [label]="'Acciones para el bloque ' + bloque.titulo"
+                        menuTitle="Bloque de conducta"
+                        (selected)="ejecutarAccionBloque($event, i)"
+                      ></app-action-menu>
                     </div>
 
                     @for (item of bloque.items; track $index; let j = $index) {
-                      <div class="item-fila input-group input-group-sm mb-2">
+                      <!-- Escritorio: fila compacta -->
+                      <div class="item-fila input-group input-group-sm mb-2 d-none d-md-flex">
                         <span class="input-group-text numero-item">{{ item.numero }}</span>
                         <input
                           type="number"
@@ -628,6 +664,7 @@
                           class="btn btn-outline-secondary"
                           type="button"
                           title="Subir"
+                          aria-label="Subir ítem"
                           [disabled]="j === 0"
                           (click)="moverItem(bloque, j, -1)"
                         >
@@ -637,6 +674,7 @@
                           class="btn btn-outline-secondary"
                           type="button"
                           title="Bajar"
+                          aria-label="Bajar ítem"
                           [disabled]="j === bloque.items.length - 1"
                           (click)="moverItem(bloque, j, 1)"
                         >
@@ -646,16 +684,51 @@
                           class="btn btn-outline-danger"
                           type="button"
                           title="Eliminar ítem"
+                          aria-label="Eliminar ítem"
                           (click)="eliminarItem(bloque, j)"
                         >
                           <i class="bi bi-trash"></i>
                         </button>
                       </div>
+
+                      <!-- Móvil: número + texto arriba, menú de acciones abajo -->
+                      <article class="item-mobile-card d-md-none">
+                        <div class="item-mobile-main">
+                          <label class="item-mobile-number">
+                            <span>N.º</span>
+                            <input
+                              type="number"
+                              class="form-control"
+                              [(ngModel)]="item.numero"
+                              (ngModelChange)="marcarSucio()"
+                              min="1"
+                              max="99"
+                              aria-label="Número del ítem"
+                            />
+                          </label>
+                          <input
+                            type="text"
+                            class="form-control"
+                            [(ngModel)]="item.texto"
+                            (ngModelChange)="marcarSucio()"
+                            aria-label="Texto del ítem"
+                          />
+                        </div>
+                        <div class="item-mobile-toolbar">
+                          <span>Ítem {{ j + 1 }} de {{ bloque.items.length }}</span>
+                          <app-action-menu
+                            [items]="accionesItem(bloque, j)"
+                            [label]="'Acciones para el ítem ' + item.numero"
+                            menuTitle="Ítem de conducta"
+                            (selected)="ejecutarAccionItem($event, bloque, j)"
+                          ></app-action-menu>
+                        </div>
+                      </article>
                     }
 
                     <button
                       type="button"
-                      class="btn btn-sm btn-outline-success"
+                      class="btn btn-outline-secondary agregar-item-btn"
                       (click)="agregarItem(bloque)"
                     >
                       <i class="bi bi-plus-lg"></i> Agregar ítem ({{ proximoNumeroItem() }})
@@ -814,10 +887,10 @@
               <span class="text-muted small">
                 Vista previa con datos de ejemplo. Guarda los cambios para verlos aplicados.
               </span>
-              <div class="d-flex gap-2">
+              <div class="preview-actions">
                 <button
                   type="button"
-                  class="btn btn-sm btn-outline-primary"
+                  class="btn btn-outline-primary"
                   (click)="actualizarPreview()"
                   [disabled]="actualizandoPreview"
                 >
@@ -830,7 +903,7 @@
                 </button>
                 <button
                   type="button"
-                  class="btn btn-sm btn-primary"
+                  class="btn btn-primary"
                   (click)="descargarPreview()"
                   [disabled]="!previewUrl && actualizandoPreview"
                 >
@@ -853,7 +926,7 @@
         }
       </div>
 
-      <div class="card-footer bg-white d-flex flex-wrap gap-2 justify-content-end">
+      <div class="card-footer d-none d-md-flex flex-wrap gap-2 justify-content-end">
         <button
           type="button"
           class="btn btn-outline-secondary"
@@ -874,6 +947,24 @@
           Guardar configuración
         </button>
       </div>
+    </div>
+
+    <!-- Móvil: guardado siempre visible y acciones secundarias agrupadas -->
+    <div class="mobile-save-bar d-md-none">
+      <button type="button" class="btn btn-success flex-grow-1" (click)="guardar()" [disabled]="guardando || !sucio">
+        @if (guardando) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+        } @else {
+          <i class="bi bi-check-lg me-1" aria-hidden="true"></i>
+        }
+        Guardar
+      </button>
+      <app-action-menu
+        [items]="accionesSecundariasReporte()"
+        label="Más acciones del reporte"
+        menuTitle="Configuración del reporte"
+        (selected)="ejecutarAccionSecundaria($event)"
+      ></app-action-menu>
     </div>
   }
 </div>

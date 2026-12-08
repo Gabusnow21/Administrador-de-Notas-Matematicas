@@ -16,6 +16,7 @@ import {
   UsuarioService,
 } from '../../services/usuario';
 import { ToastService } from '../../services/toast.service';
+import { SkeletonComponent } from '../shared/skeleton/skeleton';
 
 type Pestana = 'desactivados' | 'historial';
 type TipoLista = 'profesores' | 'estudiantes';
@@ -23,7 +24,7 @@ type TipoLista = 'profesores' | 'estudiantes';
 @Component({
   selector: 'app-gestion-desactivados',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, SkeletonComponent],
   templateUrl: './gestion-desactivados.html',
   styleUrl: './gestion-desactivados.css',
 })

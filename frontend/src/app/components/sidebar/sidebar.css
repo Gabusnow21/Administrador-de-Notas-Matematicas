@@ -1,10 +1,16 @@
 :host {
   --sidebar-width-collapsed: 5rem;
   --sidebar-width-expanded: 15.625rem;
-  --sidebar-bg-color: var(--color-primary);
-  --sidebar-link-color: rgba(255, 255, 255, 0.8);
-  --sidebar-link-hover-color: #ffffff;
-  --sidebar-link-active-bg: rgba(255, 255, 255, 0.15);
+  /* El fondo/textos vienen de ThemeService (--sidebar-bg/--sidebar-fg en <html>);
+     --sidebar-link-* también son globales, por eso aquí no se redefinen. */
+  --sidebar-bg-color: var(--sidebar-bg, #17305c);
+}
+
+/* Móvil: el overlay no debe tapar casi toda la pantalla (máx 85vw / 17rem) */
+@media (max-width: 767.98px) {
+  :host {
+    --sidebar-width-expanded: min(17rem, 85vw);
+  }
 }
 
 /* ── Mobile: hidden overlay (default state) ─────── */
@@ -16,13 +22,16 @@
   width: var(--sidebar-width-expanded);
   z-index: 1030;
   background-color: var(--sidebar-bg-color);
-  color: white;
+  color: var(--sidebar-fg, #ffffff);
   transition: all var(--transition-slow);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
+  /* El swipe horizontal lo captura JS; el scroll vertical sigue nativo */
+  touch-action: pan-y;
   box-shadow: var(--shadow-lg);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .sidebar::before {
@@ -56,7 +65,7 @@
   align-items: center;
   justify-content: flex-start;
   min-height: 4rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid color-mix(in srgb, var(--sidebar-fg, #ffffff) 12%, transparent);
   overflow: hidden;
   white-space: nowrap;
 }
@@ -75,6 +84,7 @@
   justify-content: center;
   transition: transform var(--transition-fast);
   margin-right: 0.5rem !important;
+  color: var(--sidebar-fg, #ffffff) !important;
 }
 
 .sidebar-header button:hover {
@@ -82,7 +92,7 @@
 }
 
 .sidebar-brand {
-  color: white;
+  color: var(--sidebar-fg, #ffffff);
   text-decoration: none;
   font-family: var(--font-heading);
   font-size: 1.1rem;
@@ -91,12 +101,12 @@
 }
 
 .sidebar-brand:hover {
-  color: white;
+  color: var(--sidebar-fg, #ffffff);
 }
 
 /* Mobile: full-width links with border-left */
 .nav-pills .nav-link {
-  color: var(--sidebar-link-color);
+  color: var(--sidebar-link-color, rgba(255, 255, 255, 0.8));
   border-radius: var(--radius-md);
   margin: 0.15rem 0.75rem;
   padding: 0.6rem 0.75rem;
@@ -109,15 +119,15 @@
 }
 
 .nav-pills .nav-link:hover {
-  color: var(--sidebar-link-hover-color);
-  background-color: rgba(255, 255, 255, 0.08);
-  border-left-color: rgba(255, 255, 255, 0.3);
+  color: var(--sidebar-link-hover-color, #ffffff);
+  background-color: var(--sidebar-link-hover-bg, rgba(255, 255, 255, 0.08));
+  border-left-color: color-mix(in srgb, var(--sidebar-fg, #ffffff) 30%, transparent);
 }
 
 .nav-pills .nav-link.active {
-  color: white;
-  background-color: var(--sidebar-link-active-bg);
-  border-left-color: white;
+  color: var(--sidebar-fg, #ffffff);
+  background-color: var(--sidebar-link-active-bg, rgba(255, 255, 255, 0.15));
+  border-left-color: var(--sidebar-active-border, #ffffff);
   font-weight: 500;
 }
 
@@ -134,7 +144,7 @@
 .nav-item-header {
   padding: 0.75rem 1rem 0.25rem;
   font-size: 0.65rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: color-mix(in srgb, var(--sidebar-fg, #ffffff) 55%, transparent);
   text-transform: uppercase;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -144,15 +154,16 @@
 .sidebar-footer {
   margin-top: auto;
   padding: var(--space-4);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid color-mix(in srgb, var(--sidebar-fg, #ffffff) 12%, transparent);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
 .btn-sidebar-footer {
-  color: white !important;
-  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--sidebar-fg, #ffffff) !important;
+  background-color: color-mix(in srgb, var(--sidebar-fg, #ffffff) 8%, transparent);
   border: none;
   text-align: left;
   display: flex;
@@ -164,7 +175,7 @@
 }
 
 .btn-sidebar-footer:hover {
-  background-color: rgba(255, 255, 255, 0.18);
+  background-color: color-mix(in srgb, var(--sidebar-fg, #ffffff) 18%, transparent);
   transform: translateX(4px);
 }
 
@@ -183,16 +194,16 @@
 }
 
 .btn-outline-light-custom {
-  color: white !important;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: var(--sidebar-fg, #ffffff) !important;
+  border: 1px solid color-mix(in srgb, var(--sidebar-fg, #ffffff) 40%, transparent);
   background: transparent;
   min-height: 3rem;
   transition: all var(--transition-fast);
 }
 
 .btn-outline-light-custom:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: white;
+  background: color-mix(in srgb, var(--sidebar-fg, #ffffff) 10%, transparent);
+  border-color: var(--sidebar-fg, #ffffff);
 }
 
 /* ── Desktop: slim rail visible by default ──────── */
@@ -247,7 +258,7 @@
   }
 
   .sidebar:not(.expanded) .nav-link.active {
-    border-bottom-color: white;
+    border-bottom-color: var(--sidebar-active-border, #ffffff);
     border-left-color: transparent;
   }
 

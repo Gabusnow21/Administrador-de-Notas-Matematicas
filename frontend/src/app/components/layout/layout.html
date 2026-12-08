@@ -1,4 +1,4 @@
-<app-sidebar #sidebar></app-sidebar>
+<app-sidebar #sidebar (themeRequested)="openThemePanel()"></app-sidebar>
 
 <!-- Sidebar Overlay for Mobile (triggered by "Más" in bottom nav) -->
 @if(sidebar.isExpanded) {
@@ -12,7 +12,15 @@
         <span class="navbar-brand mb-0 h1 fw-bold d-none d-sm-inline">Administrador de Notas Matemáticas</span>
       </div>
 
-      <div class="d-flex align-items-center position-relative">
+      <div class="d-flex align-items-center gap-2 position-relative">
+        <button
+                class="theme-open-btn shadow-sm"
+                type="button"
+                (click)="openThemePanel()"
+                title="Apariencia"
+                aria-label="Abrir apariencia">
+           <i class="bi bi-palette-fill fs-5"></i>
+        </button>
         <button class="user-dropdown-btn shadow-sm"
                 (click)="toggleDropdown()"
                 type="button"
@@ -24,15 +32,20 @@
         <!-- Dropdown Menu -->
         <div class="dropdown-menu dropdown-menu-end shadow p-3"
              [class.show]="isDropdownOpen"
-             style="position: absolute; top: 110%; right: 0; min-width: 250px; z-index: 1050;">
+             style="position: absolute; top: 110%; right: 0; min-width: min(250px, calc(100vw - 2rem)); z-index: 1050;">
 
           <div class="mb-3 text-center border-bottom pb-2">
             <i class="bi bi-person-circle fs-1 text-primary mb-2"></i>
-            <h6 class="mb-0 fw-bold text-dark">Usuario</h6>
+            <h6 class="mb-0 fw-bold text-body">Usuario</h6>
             <small class="text-muted">{{ authService.getRole() }}</small>
           </div>
 
           <div class="d-grid gap-2">
+             <button class="btn btn-sm btn-outline-primary w-100 text-start" (click)="openThemePanel()">
+               <i class="bi bi-palette-fill me-2"></i>
+               <span>Apariencia</span>
+             </button>
+
              <button class="btn btn-sm w-100 text-start d-flex align-items-center justify-content-between"
                     [class.btn-success]="syncService.isFullyOnline"
                     [class.btn-warning]="!syncService.isFullyOnline && syncService.isOnline"
@@ -68,10 +81,13 @@
       </div>
     </div>
   </nav>
-  <main class="p-4">
+  <main class="main-content p-3 p-md-4">
     <router-outlet></router-outlet>
   </main>
 </div>
+
+<!-- Panel de Apariencia (tema/paletas): bottom sheet móvil, drawer desktop -->
+<app-theme-panel [open]="isThemePanelOpen()" (closed)="closeThemePanel()"></app-theme-panel>
 
 <!-- Bottom Navigation (Mobile only) -->
 <nav class="bottom-nav d-md-none" aria-label="Navegación móvil">
