@@ -7,6 +7,8 @@ services:
       - "80:80"
       - "443:443"
     # El dashboard no está habilitado en traefik.yml; no se expone 8080 al host.
+    environment:
+      - DOCKER_API_VERSION=1.41
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik.yml:/traefik.yml:ro
