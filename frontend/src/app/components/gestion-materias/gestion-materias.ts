@@ -1,9 +1,13 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { Materia, MateriaService } from '../../services/materia';
 import { AuthService } from '../../services/auth';
 import { SyncService } from '../../services/sync';
 import { ToastService } from '../../services/toast.service';
+import { SkeletonComponent } from '../shared/skeleton/skeleton';
+import { BottomSheetComponent } from '../shared/bottom-sheet/bottom-sheet';
+import { ActionMenuComponent, ActionMenuItem } from '../shared/action-menu/action-menu';
 
 export interface MateriaData {
   id?: number;
@@ -13,7 +17,7 @@ export interface MateriaData {
 
 @Component({
   selector: 'app-gestion-materias',
-  imports: [FormsModule],
+  imports: [FormsModule, SkeletonComponent, BottomSheetComponent, ActionMenuComponent, NgTemplateOutlet],
   templateUrl: './gestion-materias.html',
   styleUrl: './gestion-materias.css',
 })
@@ -29,6 +33,7 @@ export class GestionMaterias implements OnInit {
 
   // Estado del formulario
   esEdicion: boolean = false;
+  mostrarFormularioMovil = false;
   materiaForm: MateriaData = { nombre: '', descripcion: '' };
 
   ngOnInit() {
@@ -49,17 +54,40 @@ export class GestionMaterias implements OnInit {
     });
   }
 
+  nuevaMateria() {
+    this.cancelarEdicion();
+    this.mostrarFormularioMovil = this.esMovil();
+  }
+
   // Preparar formulario para editar
   editar(materia: Materia) {
     this.esEdicion = true;
-    // Copiamos el objeto para no editar la tabla en vivo
+    // Copiamos el objeto para no editar la lista en vivo
     this.materiaForm = { ...materia };
+    this.mostrarFormularioMovil = this.esMovil();
   }
 
   // Limpiar formulario
   cancelarEdicion() {
     this.esEdicion = false;
+    this.mostrarFormularioMovil = false;
     this.materiaForm = { nombre: '', descripcion: '' };
+  }
+
+  accionesMateria(materia: Materia): ActionMenuItem[] {
+    return [
+      { id: 'editar', label: 'Editar materia', icon: 'bi-pencil-fill' },
+      { id: 'eliminar', label: 'Eliminar materia', icon: 'bi-trash-fill', tone: 'danger' },
+    ];
+  }
+
+  ejecutarAccionMateria(accion: string, materia: Materia): void {
+    if (accion === 'editar') this.editar(materia);
+    if (accion === 'eliminar') this.eliminar(materia);
+  }
+
+  private esMovil(): boolean {
+    return typeof window !== 'undefined' && window.innerWidth < 768;
   }
   // Guardar cambios (crear o actualizar)
   guardar() {
@@ -102,6 +130,10 @@ export class GestionMaterias implements OnInit {
     this.procesando = false;
     this.cancelarEdicion();
     this.cargarMaterias();
+  }
+
+  cerrarFormularioMovil(): void {
+    this.mostrarFormularioMovil = false;
   }
 
   logout() {

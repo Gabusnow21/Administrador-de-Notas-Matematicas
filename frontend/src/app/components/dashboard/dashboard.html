@@ -24,7 +24,7 @@
         }
       </div>
 <div class="modal fade" #modalGrado id="modalGrado" tabindex="-1" aria-labelledby="modalGradoLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
           <div class="modal-content">
             
             <div class="modal-header bg-success text-white">
@@ -86,6 +86,7 @@
       </div>
 
       @if (loading) {
+        <div class="skeleton-wrap">
         <div class="skeleton-grid">
           @for (i of [1,2,3,4]; track i) {
             <div class="skeleton skeleton-card">
@@ -97,9 +98,19 @@
             </div>
           }
         </div>
+        </div>
       }
 
-      @if (!loading && grados.length === 0) {
+      @if (!loading && errorCarga) {
+        <app-error-display
+          title="No se pudieron cargar los grados"
+          [message]="errorCarga"
+          retryText="Reintentar"
+          (onRetry)="reintentarCarga()"
+        ></app-error-display>
+      }
+
+      @if (!loading && !errorCarga && grados.length === 0) {
         <div class="alert alert-warning mt-4">
           No tienes grados registrados aún.
         </div>
@@ -181,7 +192,7 @@
           
                 <!-- Centro: Info -->
                 <div class="text-center flex-grow-1 d-flex flex-column justify-content-center">
-                  <h4 class="card-title fw-bold mb-2 text-truncate text-dark" title="{{ grado.nivel }} {{ grado.seccion }}">
+                  <h4 class="card-title fw-bold mb-2 text-truncate text-body" title="{{ grado.nivel }} {{ grado.seccion }}">
                     {{ grado.nivel }} "{{ grado.seccion }}"
                   </h4>
                   <p class="card-text text-muted fs-5">

@@ -72,6 +72,6 @@ export class VistaProgresoEstudiante implements OnInit {
 
   getNivelColor(): string {
     const n = this.niveles.find(l => l.nombre === this.nivelActual);
-    return n ? n.color : '#64748b';
+    return n ? n.color : 'var(--color-text-muted)';
   }
 }

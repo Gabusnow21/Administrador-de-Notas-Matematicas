@@ -1,0 +1,63 @@
+<button
+  #trigger
+  type="button"
+  class="action-menu-trigger"
+  [attr.aria-label]="label()"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="isOpen()"
+  (click)="toggle()"
+>
+  <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+</button>
+
+@if (isOpen() && mode() === 'popover') {
+  <div class="action-menu-overlay" (click)="close()" aria-hidden="true"></div>
+  <div
+    #popover
+    class="action-menu-popover"
+    role="menu"
+    [attr.aria-label]="label()"
+    [style.top.px]="popoverTop()"
+    [style.left.px]="popoverLeft()"
+    [style.width.px]="popoverWidth"
+    (keydown)="onMenuKeydown($event)"
+  >
+    @for (item of items(); track item.id) {
+      <button
+        type="button"
+        class="action-menu-item"
+        role="menuitem"
+        [class.is-danger]="item.tone === 'danger'"
+        [disabled]="item.disabled"
+        [attr.aria-disabled]="item.disabled"
+        (click)="select(item)"
+      >
+        <i class="bi" [class]="item.icon" aria-hidden="true"></i>
+        <span>{{ item.label }}</span>
+      </button>
+    }
+  </div>
+}
+
+<app-bottom-sheet
+  [open]="isOpen() && mode() === 'sheet'"
+  [title]="menuTitle() || label()"
+  (closed)="close()"
+>
+  <div class="action-menu-sheet-list" role="menu" [attr.aria-label]="label()">
+    @for (item of items(); track item.id) {
+      <button
+        type="button"
+        class="action-menu-item action-menu-item-sheet"
+        role="menuitem"
+        [class.is-danger]="item.tone === 'danger'"
+        [disabled]="item.disabled"
+        [attr.aria-disabled]="item.disabled"
+        (click)="select(item)"
+      >
+        <i class="bi" [class]="item.icon" aria-hidden="true"></i>
+        <span>{{ item.label }}</span>
+      </button>
+    }
+  </div>
+</app-bottom-sheet>
