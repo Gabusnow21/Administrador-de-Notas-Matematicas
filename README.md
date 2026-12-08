@@ -15,8 +15,9 @@ Una aplicación web robusta y moderna diseñada para la administración académi
 2. [Características Principales](#características-principales)
 3. [Arquitectura y Tecnologías](#arquitectura-y-tecnologías)
 4. [Instalación y Configuración](#instalación-y-configuración)
-5. [Seguridad](#seguridad)
-6. [Roadmap](#roadmap)
+5. [Despliegue con Docker](#despliegue-con-docker)
+6. [Seguridad](#seguridad)
+7. [Roadmap](#roadmap)
 
 ---
 
@@ -127,6 +128,52 @@ Acceder a `http://localhost:4200.`
 - Ajusta las variables de entorno segun tu entorno local
 - Asegurate de tener PostgreSQL corriendo en el puerto 5433 (configurado en `application-dev.properties`)
 - La `jwt.secret.key` debe ser un string Base64 válido (genera una con `openssl rand -base64 64`)
+
+## Despliegue con Docker
+
+### Variables de entorno
+
+```bash
+cp .env.example .env
+```
+
+Edita `.env` con los valores del entorno (BD, JWT, etc.). Este archivo **no se versiona**
+(`.gitignore` lo excluye) y es la única fuente de secretos para los despliegues.
+
+Valores mínimos requeridos:
+
+| Variable | Descripción |
+|---|---|
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` | Credenciales de PostgreSQL |
+| `JDBC_DATABASE_URL` | `jdbc:postgresql://db:5432/<bd>` (host `db` dentro de la red Docker) |
+| `JWT_SECRET` | Clave Base64 para firmar tokens (`openssl rand -base64 64`) |
+
+### Local (frontend en `http://localhost:4200`)
+
+```bash
+./start.sh
+```
+
+Usa `docker-compose.local.yml` y `.env`.
+
+### Producción (Traefik + `gestor.edumathsv.work`)
+
+```bash
+./deploy.sh
+```
+
+Usa `docker-compose.yml` y `.env`: construye y levanta `db`, `backend` y `frontend`.
+El reverse proxy global se levanta aparte (compartido entre stacks):
+
+```bash
+docker compose -f proxy-global/docker-compose.yml up -d
+```
+
+Notas:
+- La BD no publica puertos al host; solo el backend accede a ella por `gestor_network`.
+  Para consultarla: `docker exec gestor_db psql -U <usuario> -d <bd>`.
+- El dashboard de Traefik no se expone; no hay puerto 8080 publicado.
+- En el perfil `prod` el backend no imprime SQL ni logs DEBUG de seguridad/web.
 
 ## Seguridad
 El sistema implementa una estrategia de seguridad robusta:
