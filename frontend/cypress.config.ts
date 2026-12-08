@@ -8,7 +8,9 @@ export default defineConfig({
     viewportWidth: 1280,
     viewportHeight: 720,
     video: false,
-    screenshotOnRunFailure: true,
+    // En headless (Electron sin display) la captura llega a agotar el timeout
+    // y enmascara el error real de la prueba; se desactiva en corridas CI/local.
+    screenshotOnRunFailure: false,
     defaultCommandTimeout: 10000,
     requestTimeout: 10000,
     responseTimeout: 30000,
