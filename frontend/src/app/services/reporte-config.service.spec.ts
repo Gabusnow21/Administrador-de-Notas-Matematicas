@@ -5,6 +5,7 @@ import { environment } from '../environments/environment';
 import {
   CONFIGURACION_REPORTE_POR_DEFECTO,
   REPORTE_CONFIG_STORAGE,
+  REPORTE_RESUELTOS_STORAGE,
   ReporteConfigService,
   clonarConfig,
 } from './reporte-config.service';
@@ -29,6 +30,7 @@ describe('ReporteConfigService', () => {
     localStorage.removeItem(`${REPORTE_CONFIG_STORAGE}:usuario:7`);
     localStorage.removeItem(`${REPORTE_CONFIG_STORAGE}:grado:1`);
     localStorage.removeItem(`${REPORTE_CONFIG_STORAGE}:publico:10179258`);
+    localStorage.removeItem(REPORTE_RESUELTOS_STORAGE);
   });
 
   /** Petición de plantilla para un ámbito concreto. */
@@ -207,17 +209,72 @@ describe('ReporteConfigService', () => {
     expect(config.conducta.bloques).toHaveLength(2);
   });
 
-  it('resolverParaEstudiante cae a la plantilla global sin conexión', async () => {
-    const promesa = service.resolverParaEstudiante(1);
+  it('resolverParaEstudiante usa las capas cacheadas sin conexión', async () => {
+    localStorage.setItem(
+      REPORTE_RESUELTOS_STORAGE,
+      JSON.stringify({
+        actualizadoEn: 1,
+        global: { encabezado: { codigo: 'G' } },
+        grados: { '1': { encabezado: { codigo: 'G1' } } },
+        usuario: { encabezado: { titulo: 'Docente' } },
+      })
+    );
+
+    const promesa = service.resolverParaEstudiante(1, 1);
 
     httpMock
       .expectOne(`${environment.apiUrl}/configuracion/reporte-boleta/para-estudiante/1`)
       .error(new ProgressEvent('error'), { status: 0 });
 
-    await new Promise(resolve => setTimeout(resolve, 0));
-    esperarConfig('global').flush({ encabezado: { codigo: 'GLOBAL' } });
-
     const config = await promesa;
-    expect(config.encabezado.codigo).toBe('GLOBAL');
+    expect(config.encabezado.codigo).toBe('G1');
+    expect(config.encabezado.titulo).toBe('Docente');
+  });
+
+  it('sincronizarResueltos guarda las capas para uso offline', async () => {
+    const promesa = service.sincronizarResueltos();
+
+    httpMock
+      .expectOne(`${environment.apiUrl}/configuracion/reporte-boleta/resueltos`)
+      .flush({
+        actualizadoEn: 123,
+        global: { encabezado: { codigo: 'G' } },
+        usuario: { encabezado: { titulo: 'U' } },
+        grados: { '1': { encabezado: { codigo: 'G1' } } },
+      });
+
+    await promesa;
+
+    const cache = JSON.parse(localStorage.getItem(REPORTE_RESUELTOS_STORAGE)!);
+    expect(cache.grados['1'].encabezado.codigo).toBe('G1');
+    expect(service.fechaResueltos()?.getTime()).toBe(123);
+  });
+
+  it('resolverOffline combina global, grado y docente', () => {
+    localStorage.setItem(
+      REPORTE_RESUELTOS_STORAGE,
+      JSON.stringify({
+        actualizadoEn: 1,
+        global: { encabezado: { codigo: 'G', titulo: 'Global' }, estilos: { tamanoFuente: 11 } },
+        grados: { '1': { encabezado: { codigo: 'G1' } } },
+        usuario: { encabezado: { titulo: 'Docente' } },
+      })
+    );
+
+    const config = service.resolverOffline(1);
+    expect(config.encabezado.codigo).toBe('G1');
+    expect(config.encabezado.titulo).toBe('Docente');
+    expect(config.estilos.tamanoFuente).toBe(11);
+
+    // Grado sin capa propia: global + docente.
+    const sinCapa = service.resolverOffline(99);
+    expect(sinCapa.encabezado.codigo).toBe('G');
+  });
+
+  it('resolverOffline sin copia usa la plantilla global', () => {
+    const config = service.resolverOffline(1);
+    expect(config.encabezado.institucion).toBe(
+      CONFIGURACION_REPORTE_POR_DEFECTO.encabezado.institucion
+    );
   });
 });
