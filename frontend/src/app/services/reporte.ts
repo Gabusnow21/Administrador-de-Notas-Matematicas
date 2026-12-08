@@ -66,12 +66,9 @@ export class Reporte {
       throw new Error('Estudiante no encontrado en la base de datos local');
     }
 
-    // Plantilla resuelta para el docente que genera: global → grado → docente.
-    // Sin conexión, cada capa cae a su caché local y en último caso a la global.
-    const config = await this.configService.resolverPara(
-      estudiante.gradoId ?? undefined,
-      this.configService.usuarioIdActual() ?? undefined
-    );
+    // Plantilla resuelta en el servidor: global → grado del estudiante → docente.
+    // Sin conexión, cae a la plantilla global cacheada.
+    const config = await this.configService.resolverParaEstudiante(estudianteId);
 
     const allCalificaciones = await this.localDb.calificaciones.toArray();
     const calificaciones = allCalificaciones.filter(c => c.estudianteId === estudianteId);

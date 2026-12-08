@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import dev.gabus.dto.Configuracion.ConfiguracionSistema;
 import dev.gabus.dto.Configuracion.ConfiguracionSistemaRepository;
+import dev.gabus.dto.Estudiante.Estudiante;
+import dev.gabus.dto.Estudiante.EstudianteRepository;
 import dev.gabus.dto.Grado.GradoRepository;
 import dev.gabus.dto.Usuario.Usuario;
 import dev.gabus.dto.Usuario.UsuarioRepository;
@@ -28,16 +30,19 @@ public class ConfiguracionController {
     private final ReporteConfiguracionService reporteConfiguracionService;
     private final UsuarioRepository usuarioRepository;
     private final GradoRepository gradoRepository;
+    private final EstudianteRepository estudianteRepository;
 
     public ConfiguracionController(
             ConfiguracionSistemaRepository configuracionRepository,
             ReporteConfiguracionService reporteConfiguracionService,
             UsuarioRepository usuarioRepository,
-            GradoRepository gradoRepository) {
+            GradoRepository gradoRepository,
+            EstudianteRepository estudianteRepository) {
         this.configuracionRepository = configuracionRepository;
         this.reporteConfiguracionService = reporteConfiguracionService;
         this.usuarioRepository = usuarioRepository;
         this.gradoRepository = gradoRepository;
+        this.estudianteRepository = estudianteRepository;
     }
 
     // Obtener el nombre del token
@@ -81,7 +86,6 @@ public class ConfiguracionController {
     @GetMapping(value = "/reporte-boleta", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<JsonNode> obtenerReporteBoleta(
             @RequestParam(defaultValue = "global") String ambito,
-            @RequestParam(defaultValue = "true") boolean resolver,
             Authentication authentication) {
 
         String clave = claveDesdeAmbito(ambito);
@@ -92,11 +96,36 @@ public class ConfiguracionController {
         }
 
         ObjectNode propio = reporteConfiguracionService.obtener(clave);
-        if (propio.size() > 0 || !resolver) {
+        if (propio.size() > 0) {
             return ResponseEntity.ok(propio);
         }
 
         return ResponseEntity.ok(reporteConfiguracionService.resolverAmbito(clave));
+    }
+
+    /**
+     * Plantilla efectiva para el estudiante según el docente autenticado:
+     * global → grado del estudiante → plantilla del docente.
+     * Es el flujo de generación de boletas del profesor.
+     */
+    @GetMapping(value = "/reporte-boleta/para-estudiante/{estudianteId}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<JsonNode> obtenerReporteParaEstudiante(
+            @PathVariable Long estudianteId,
+            Authentication authentication) {
+
+        Usuario usuario = usuarioActual(authentication);
+        if (usuario == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "No tienes permisos para consultar esta plantilla.");
+        }
+
+        Estudiante estudiante = estudianteRepository.findById(estudianteId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Estudiante no encontrado."));
+
+        Long gradoId = estudiante.getGrado() != null ? estudiante.getGrado().getId() : null;
+
+        return ResponseEntity.ok(reporteConfiguracionService.resolver(gradoId, usuario.getId()));
     }
 
     /**
