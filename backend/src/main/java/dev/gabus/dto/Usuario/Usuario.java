@@ -8,19 +8,27 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import dev.gabus.dto.Escuela.Escuela;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Data // Genera getters, setters, toString, equals, hashCode (de Lombok)
 @Builder // Patrón de diseño Builder (de Lombok)
@@ -48,6 +56,17 @@ public class Usuario implements UserDetails {
 
     @Enumerated(EnumType.STRING) // Guarda el rol como texto (ej. "ADMIN") en lugar de un número
     private Role role;
+
+    /**
+     * Escuela (tenant) del usuario. Nullable durante la migración: el backfill
+     * asigna la escuela por defecto a los registros existentes.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "escuela_id")
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Escuela escuela;
 
     // --- Borrado lógico ---
     @Column(nullable = false, columnDefinition = "boolean default true")

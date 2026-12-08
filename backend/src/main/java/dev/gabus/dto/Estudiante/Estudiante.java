@@ -1,9 +1,11 @@
 package dev.gabus.dto.Estudiante;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.time.LocalDateTime;
 
+import dev.gabus.dto.Escuela.Escuela;
 import dev.gabus.dto.Grado.Grado;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,7 +20,9 @@ import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Data
 @Builder
@@ -56,6 +60,14 @@ public class Estudiante {
     @JoinColumn(name = "grado_id", nullable = false)
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler","profesor"})
     private Grado grado;
+
+    /** Escuela (tenant). Nullable hasta completar la migración multi-escuela. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "escuela_id")
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Escuela escuela;
 
     // --- Borrado lógico ---
     @Column(nullable = false, columnDefinition = "boolean default true")

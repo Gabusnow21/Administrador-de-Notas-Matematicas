@@ -32,10 +32,15 @@
 sus grados). Sin conexión, la boleta resuelve global → grado → docente con esa
 última copia y cae a la plantilla global si aún no hay caché.
 
-### Objetivo 2 — Escalabilidad por escuelas: PENDIENTE
+### Objetivo 2 — Escalabilidad por escuelas: EN CURSO
 
-Sin cambios: requiere tabla `escuela`, `escuela_id` en usuarios/grados/
-estudiantes, filtro de tenant y rol `SUPER_ADMIN` (ver secciones siguientes).
+- **Etapa 1 completada** (`feature/multi-escuela-modelo`): entidad `Escuela`
+  (tabla `escuela`), columna `escuela_id` nullable en `_usuario`, `grado`,
+  `estudiante` y `trimestre`, y backfill idempotente a la “Escuela por
+  defecto” en cada arranque (`EscuelaService` + `EscuelaBackfillRunner`).
+  Sin cambios de comportamiento: los endpoints siguen igual y no hay filtro.
+- **Pendiente:** etapas 2–4 (filtro de tenant, plantillas por escuela, rol
+  `SUPER_ADMIN` y UI de gestión). Ver secciones siguientes.
 
 ---
 
