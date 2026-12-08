@@ -41,15 +41,15 @@ import { CommonModule } from '@angular/common';
       justify-content: center;
       padding: 2rem;
       margin: 1rem 0;
-      background-color: var(--surface-1, #f8f9fa);
-      border: 1px solid var(--danger-light, #f8d7da);
+      background-color: var(--color-surface);
+      border: 1px solid color-mix(in srgb, var(--color-danger) 35%, transparent);
       border-radius: var(--radius-md, 8px);
       text-align: center;
     }
 
     .error-icon {
       font-size: 3rem;
-      color: var(--danger, #dc3545);
+      color: var(--color-danger);
       margin-bottom: 1rem;
     }
 
@@ -58,18 +58,18 @@ import { CommonModule } from '@angular/common';
     }
 
     .error-title {
-      color: var(--text-primary, #212529);
+      color: var(--color-text);
       margin-bottom: 0.5rem;
       font-weight: 600;
     }
 
     .error-message {
-      color: var(--text-secondary, #6c757d);
+      color: var(--color-text-secondary);
       margin-bottom: 0.5rem;
     }
 
     .error-details {
-      color: var(--text-muted, #adb5bd);
+      color: var(--color-text-muted);
       font-size: 0.875rem;
     }
 

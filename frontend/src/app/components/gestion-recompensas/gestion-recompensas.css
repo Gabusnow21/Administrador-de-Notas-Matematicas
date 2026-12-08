@@ -3,12 +3,12 @@
 }
 
 .hover-effect:hover {
-  background-color: rgba(0, 123, 255, 0.02);
+  background-color: color-mix(in srgb, var(--color-primary) 5%, transparent);
 }
 
 .bg-brown {
-  background-color: #cd7f32 !important;
-  color: white !important;
+  background-color: var(--color-bronze) !important;
+  color: var(--color-text-inverse) !important;
 }
 
 .ranking-container {
@@ -31,16 +31,16 @@
 }
 
 .ranking-container::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: var(--color-bg-alt);
 }
 
 .ranking-container::-webkit-scrollbar-thumb {
-  background: #ccc;
+  background: var(--color-border);
   border-radius: 3px;
 }
 
 .ranking-container::-webkit-scrollbar-thumb:hover {
-  background: #bbb;
+  background: var(--color-text-muted);
 }
 
 /* Ajustes para móviles */

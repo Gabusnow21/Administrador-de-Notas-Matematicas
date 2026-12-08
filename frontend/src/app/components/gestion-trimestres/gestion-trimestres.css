@@ -21,7 +21,7 @@
 }
 
 .card-header {
-  border-bottom: 2px solid #f0f0f0;
+  border-bottom: 2px solid var(--color-border-light);
   padding: 1rem; /* Consistente con el nuevo espaciado */
 }
 
