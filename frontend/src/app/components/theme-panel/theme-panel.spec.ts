@@ -35,6 +35,7 @@ describe('ThemePanelComponent', () => {
   });
 
   afterEach(() => {
+    Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
     fixture.destroy();
     localStorage.removeItem(THEME_STORAGE_KEY);
     root.removeAttribute('data-theme');
@@ -107,6 +108,38 @@ describe('ThemePanelComponent', () => {
       closed = true;
     });
     el().querySelector<HTMLButtonElement>('.theme-panel-close')!.click();
+    expect(closed).toBe(true);
+  });
+
+  it('cierra al deslizar hacia abajo sobre el handle en móvil', async () => {
+    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+    await openPanel();
+
+    let closed = false;
+    component.closed.subscribe(() => {
+      closed = true;
+    });
+
+    const zone = el().querySelector('.theme-panel-handle-zone') as HTMLElement;
+    const panel = el().querySelector('.theme-panel') as HTMLElement;
+    const pointer = (type: string, clientY: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.assign(event, { clientY, pointerId: 1 });
+      zone.dispatchEvent(event);
+    };
+
+    // Arrastre corto: sigue el dedo pero no cierra.
+    pointer('pointerdown', 100);
+    pointer('pointermove', 150);
+    expect(panel.style.transform).toBe('translateY(50px)');
+    pointer('pointerup', 150);
+    expect(panel.style.transform).toBe('');
+    expect(closed).toBe(false);
+
+    // Arrastre largo: cierra.
+    pointer('pointerdown', 100);
+    pointer('pointermove', 210);
+    pointer('pointerup', 210);
     expect(closed).toBe(true);
   });
 

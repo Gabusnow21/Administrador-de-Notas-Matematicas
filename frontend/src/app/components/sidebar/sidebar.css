@@ -28,6 +28,8 @@
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
+  /* El swipe horizontal lo captura JS; el scroll vertical sigue nativo */
+  touch-action: pan-y;
   box-shadow: var(--shadow-lg);
   padding-top: env(safe-area-inset-top, 0px);
 }
