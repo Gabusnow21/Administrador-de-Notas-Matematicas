@@ -1,0 +1,47 @@
+@if (open()) {
+  <div class="bottom-sheet-backdrop" (click)="close()" aria-hidden="true"></div>
+
+  <section
+    #sheet
+    class="bottom-sheet"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="title() ? titleId : null"
+    [attr.aria-label]="title() ? null : 'Panel'"
+  >
+    <div
+      class="bottom-sheet-handle-zone"
+      aria-hidden="true"
+      (pointerdown)="onDragStart($event)"
+      (pointermove)="onDragMove($event)"
+      (pointerup)="onDragEnd()"
+      (pointercancel)="onDragEnd()"
+    >
+      <span class="bottom-sheet-handle"></span>
+    </div>
+
+    <header class="bottom-sheet-header">
+      <div class="bottom-sheet-heading">
+        @if (title()) {
+          <h2 [id]="titleId" class="bottom-sheet-title">{{ title() }}</h2>
+        }
+        @if (description()) {
+          <p class="bottom-sheet-description">{{ description() }}</p>
+        }
+      </div>
+      <button
+        #closeButton
+        type="button"
+        class="bottom-sheet-close"
+        (click)="close()"
+        aria-label="Cerrar panel"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="bottom-sheet-body">
+      <ng-content></ng-content>
+    </div>
+  </section>
+}

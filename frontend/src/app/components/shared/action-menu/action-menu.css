@@ -1,0 +1,100 @@
+:host {
+  display: inline-flex;
+}
+
+.action-menu-trigger {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-lg);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.action-menu-trigger:hover,
+.action-menu-trigger[aria-expanded='true'] {
+  color: var(--color-text);
+  background: var(--color-bg-alt);
+  border-color: var(--color-text-muted);
+}
+
+.action-menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1075;
+  background: transparent;
+}
+
+.action-menu-popover {
+  position: fixed;
+  z-index: 1080;
+  max-width: calc(100vw - 16px);
+  max-height: min(70dvh, 24rem);
+  overflow-y: auto;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-lg);
+}
+
+.action-menu-item {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.action-menu-item i {
+  font-size: var(--text-lg);
+  color: var(--color-text-muted);
+}
+
+.action-menu-item:hover:not(:disabled),
+.action-menu-item:focus-visible {
+  background: var(--color-bg-alt);
+}
+
+.action-menu-item.is-danger,
+.action-menu-item.is-danger i {
+  color: var(--color-danger);
+}
+
+.action-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.action-menu-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.action-menu-item-sheet {
+  min-height: 48px;
+  font-size: var(--text-base);
+  background: var(--color-bg-alt);
+  border: 1px solid var(--color-border-light);
+}
+
+.action-menu-item-sheet:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+}
