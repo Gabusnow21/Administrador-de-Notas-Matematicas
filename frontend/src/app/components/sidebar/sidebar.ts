@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth';
@@ -12,6 +12,9 @@ import { AuthService } from '../../services/auth';
 })
 export class SidebarComponent {
   public authService = inject(AuthService);
+
+  /** El padre (Layout) abre el panel de Apariencia. */
+  readonly themeRequested = output<void>();
   
   isExpanded = false;
 

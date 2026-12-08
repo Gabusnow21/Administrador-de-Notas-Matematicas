@@ -110,6 +110,19 @@ describe('ThemeService', () => {
     expect(service.sidebarColor()).toBe('#115e59');
   });
 
+  it('selectPalette updates custom colors while separateChrome is on', () => {
+    service.setSeparateChrome(true);
+    service.setNavbarColor('#ff0000');
+    service.setSidebarColor('#00ff00');
+
+    service.selectPalette('uva');
+
+    expect(service.palette()).toBe('uva');
+    expect(service.navbarColor()).toBe('#5b21b6');
+    expect(service.sidebarColor()).toBe('#4c1d95');
+    expect(service.resolvedNavbarColor()).toBe('#5b21b6');
+  });
+
   it('falls back to the preset when a custom color is invalid', () => {
     service.setSeparateChrome(true);
     service.setNavbarColor('not-a-color');

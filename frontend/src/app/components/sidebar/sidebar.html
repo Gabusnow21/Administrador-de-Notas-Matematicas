@@ -94,4 +94,17 @@
       </li>
     }
   </ul>
+
+  <div class="sidebar-footer">
+    <button
+      type="button"
+      class="btn btn-sidebar-footer"
+      (click)="themeRequested.emit()"
+      [title]="!isExpanded ? 'Apariencia' : ''"
+      aria-label="Abrir apariencia"
+    >
+      <i class="bi bi-palette-fill" aria-hidden="true"></i>
+      <span class="link-text">Apariencia</span>
+    </button>
+  </div>
 </nav>
