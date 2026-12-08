@@ -101,7 +101,16 @@
         </div>
       }
 
-      @if (!loading && grados.length === 0) {
+      @if (!loading && errorCarga) {
+        <app-error-display
+          title="No se pudieron cargar los grados"
+          [message]="errorCarga"
+          retryText="Reintentar"
+          (onRetry)="reintentarCarga()"
+        ></app-error-display>
+      }
+
+      @if (!loading && !errorCarga && grados.length === 0) {
         <div class="alert alert-warning mt-4">
           No tienes grados registrados aún.
         </div>

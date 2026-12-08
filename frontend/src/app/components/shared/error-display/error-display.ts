@@ -22,7 +22,7 @@ import { CommonModule } from '@angular/common';
           (click)="onRetry.emit()"
           [disabled]="loading">
           <span *ngIf="loading" class="spinner-border spinner-border-sm me-1"></span>
-          {{ loadingText }}
+          {{ loading ? loadingText : retryText }}
         </button>
         <button 
           *ngIf="showDismiss" 
@@ -91,6 +91,7 @@ export class ErrorDisplayComponent {
   @Input() showRetry: boolean = true;
   @Input() showDismiss: boolean = false;
   @Input() loading: boolean = false;
+  @Input() retryText: string = 'Reintentar';
   @Input() loadingText: string = 'Reintentando...';
   @Input() dismissText: string = 'Cerrar';
   @Input() containerClass: string = '';

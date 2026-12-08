@@ -4,6 +4,7 @@ import { Materia, MateriaService } from '../../services/materia';
 import { AuthService } from '../../services/auth';
 import { SyncService } from '../../services/sync';
 import { ToastService } from '../../services/toast.service';
+import { SkeletonComponent } from '../shared/skeleton/skeleton';
 
 export interface MateriaData {
   id?: number;
@@ -13,7 +14,7 @@ export interface MateriaData {
 
 @Component({
   selector: 'app-gestion-materias',
-  imports: [FormsModule],
+  imports: [FormsModule, SkeletonComponent],
   templateUrl: './gestion-materias.html',
   styleUrl: './gestion-materias.css',
 })

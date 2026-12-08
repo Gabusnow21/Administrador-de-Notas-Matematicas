@@ -70,9 +70,9 @@
       </div>
 
       @if (cargandoDesactivados) {
-        <div class="text-center py-5">
-          <div class="spinner-border text-primary" role="status"></div>
-          <p class="text-muted mt-2 mb-0">Cargando registros...</p>
+        <div aria-live="polite">
+          <span class="visually-hidden">Cargando registros...</span>
+          <app-skeleton type="table" [rows]="5" [cols]="4"></app-skeleton>
         </div>
       } @else if (tipoLista === 'profesores') {
         @if (profesoresFiltrados.length === 0) {
@@ -228,9 +228,9 @@
       </div>
 
       @if (cargandoHistorial) {
-        <div class="text-center py-5">
-          <div class="spinner-border text-primary" role="status"></div>
-          <p class="text-muted mt-2 mb-0">Cargando historial...</p>
+        <div aria-live="polite">
+          <span class="visually-hidden">Cargando historial...</span>
+          <app-skeleton type="table" [rows]="5" [cols]="4"></app-skeleton>
         </div>
       } @else if (historial.length === 0) {
         <div class="alert alert-light border text-center py-4">

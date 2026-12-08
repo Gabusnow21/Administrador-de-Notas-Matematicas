@@ -8,11 +8,12 @@ import { SyncService } from '../../services/sync';
 import { AuthService } from '../../services/auth';
 import { Reporte } from '../../services/reporte';
 import { ToastService } from '../../services/toast.service';
+import { SkeletonComponent } from '../shared/skeleton/skeleton';
 
 @Component({
   selector: 'app-vista-grado',
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe],
+  imports: [RouterLink, FormsModule, DatePipe, SkeletonComponent],
   templateUrl: './vista-grado.html',
   styleUrl: './vista-grado.css',
 })

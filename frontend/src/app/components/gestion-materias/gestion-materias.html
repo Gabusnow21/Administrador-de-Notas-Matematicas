@@ -49,7 +49,10 @@
 
     <div class="col-md-8">
       @if (loading) {
-        <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+        <div aria-live="polite">
+          <span class="visually-hidden">Cargando materias...</span>
+          <app-skeleton type="table" [rows]="5" [cols]="3"></app-skeleton>
+        </div>
       }
 
       @if (!loading && materias.length === 0) {
