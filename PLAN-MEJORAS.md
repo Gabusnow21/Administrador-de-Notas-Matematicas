@@ -235,6 +235,11 @@ develop
 | Accesibilidad ARIA | Básica | Completa | **Mejorado** |
 
 ### Pendiente
-- [ ] Testing E2E (Cypress/Playwright) ✅ Configurado
-- [ ] Code splitting por módulos (admin.routes.ts, teacher.routes.ts)
-- [ ] Habilitar SSR para SEO
+- [x] **Testing E2E (Cypress)** — suite estable de 28 pruebas: login, navegación/guards, accesibilidad, `descargar-boleta` y reportes por ámbito. Ver `TESTING-E2E.md`.
+- [x] **Habilitar SSR** — scaffoldeado (`frontend/src/server.ts`, `app.routes.server.ts`, `@angular/ssr`); queda definir la estrategia de despliegue/SEO.
+- [ ] **Code splitting por rol** (`admin.routes.ts`, `teacher.routes.ts`) — opcional: las ~20 rutas ya usan `loadComponent` (lazy por ruta).
+- [ ] **Pipeline CI** (GitHub Actions): backend + frontend + E2E con seed de usuarios.
+
+### Actualización (dic 2026)
+- Suite E2E estabilizada: animaciones neutralizadas en headless, capturas al fallar desactivadas y `cy.session` para no chocar con el rate limit de login.
+- Nuevos tests: `descargar-boleta.cy.ts`, `specs/reportes.cy.ts`, 19 pruebas backend de plantillas de reporte y 69 unitarias de frontend.
