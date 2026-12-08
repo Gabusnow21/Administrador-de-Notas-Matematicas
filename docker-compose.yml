@@ -7,8 +7,8 @@ services:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
-    ports:
-      - "5432:5432"
+    # Sin ports: la BD solo es accesible desde gestor_network (backend).
+    # Para inspeccionarla: docker exec gestor_db psql -U <usuario> -d <bd>
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
