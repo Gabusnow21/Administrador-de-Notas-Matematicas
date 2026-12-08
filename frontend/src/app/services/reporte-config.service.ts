@@ -14,6 +14,17 @@ export const REPORTE_CONFIG_VERSION = 1;
 /** Clave de la caché local (localStorage). */
 export const REPORTE_CONFIG_STORAGE = 'reporteBoletaConfig.v1';
 
+/** Clave de la caché de capas para trabajo sin conexión. */
+export const REPORTE_RESUELTOS_STORAGE = 'reporteResueltos.v1';
+
+/** Capas crudas descargadas para resolver plantillas sin conexión. */
+export interface CapasResueltas {
+  actualizadoEn: number;
+  global?: unknown;
+  usuario?: unknown;
+  grados?: Record<string, unknown>;
+}
+
 /** Límite de tamaño del JSON de configuración (debe coincidir con el backend). */
 export const REPORTE_CONFIG_MAX_BYTES = 2 * 1024 * 1024;
 
@@ -447,9 +458,9 @@ export class ReporteConfigService {
   /**
    * Plantilla efectiva para un estudiante en el flujo del docente autenticado.
    * El backend resuelve global → grado del estudiante → docente autenticado.
-   * Sin conexión se usa la plantilla global cacheada.
+   * Sin conexión usa las capas descargadas por {@link sincronizarResueltos}.
    */
-  async resolverParaEstudiante(estudianteId: number): Promise<ReporteConfig> {
+  async resolverParaEstudiante(estudianteId: number, gradoId?: number): Promise<ReporteConfig> {
     try {
       const respuesta = await this.http
         .get<unknown>(`${this.apiUrl}/para-estudiante/${estudianteId}`)
@@ -461,13 +472,67 @@ export class ReporteConfigService {
           : respuesta;
 
       if (!dato || typeof dato !== 'object' || Object.keys(dato as object).length === 0) {
-        return this.ensureLoaded(AMBITO_GLOBAL);
+        return this.resolverOffline(gradoId);
       }
 
       return fusionarConfig(CONFIGURACION_REPORTE_POR_DEFECTO, dato);
     } catch {
-      return this.ensureLoaded(AMBITO_GLOBAL);
+      return this.resolverOffline(gradoId);
     }
+  }
+
+  /**
+   * Descarga las capas de plantilla (global, propia y de sus grados) para
+   * poder resolver boletas sin conexión. Se invoca desde la sincronización.
+   */
+  async sincronizarResueltos(): Promise<void> {
+    try {
+      const capas = await this.http
+        .get<CapasResueltas>(`${this.apiUrl}/resueltos`)
+        .toPromise();
+
+      if (!capas) {
+        return;
+      }
+
+      this.escribirResueltos({
+        actualizadoEn: capas.actualizadoEn ?? Date.now(),
+        global: capas.global,
+        usuario: capas.usuario,
+        grados: capas.grados ?? {},
+      });
+    } catch {
+      // Sin conexión o sin sesión: se conserva la última copia.
+    }
+  }
+
+  /**
+   * Resolución sin conexión: global → grado → docente, usando la última
+   * copia descargada. Sin copia, cae a la plantilla global cacheada.
+   */
+  resolverOffline(gradoId?: number): ReporteConfig {
+    const capas = this.leerResueltos();
+
+    let resultado = capas?.global
+      ? fusionarConfig(CONFIGURACION_REPORTE_POR_DEFECTO, capas.global)
+      : this.getSnapshot(AMBITO_GLOBAL);
+
+    const capaGrado = gradoId !== undefined ? capas?.grados?.[String(gradoId)] : undefined;
+    if (capaGrado) {
+      resultado = fusionarConfig(resultado, capaGrado);
+    }
+
+    if (capas?.usuario) {
+      resultado = fusionarConfig(resultado, capas.usuario);
+    }
+
+    return resultado;
+  }
+
+  /** Fecha de la última sincronización de capas (null si no hay copia). */
+  fechaResueltos(): Date | null {
+    const capas = this.leerResueltos();
+    return capas?.actualizadoEn ? new Date(capas.actualizadoEn) : null;
   }
 
   /**
@@ -533,6 +598,27 @@ export class ReporteConfigService {
       return fusionarConfig(CONFIGURACION_REPORTE_POR_DEFECTO, dato);
     } catch {
       return null;
+    }
+  }
+
+  private leerResueltos(): CapasResueltas | null {
+    if (!isPlatformBrowser(this.platformId)) {
+      return null;
+    }
+    try {
+      const crudo = localStorage.getItem(REPORTE_RESUELTOS_STORAGE);
+      return crudo ? (JSON.parse(crudo) as CapasResueltas) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private escribirResueltos(capas: CapasResueltas) {
+    if (!isPlatformBrowser(this.platformId)) return;
+    try {
+      localStorage.setItem(REPORTE_RESUELTOS_STORAGE, JSON.stringify(capas));
+    } catch {
+      // Sin espacio: se conserva la copia anterior.
     }
   }
 

@@ -1,11 +1,13 @@
 package dev.gabus.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import dev.gabus.dto.Configuracion.ConfiguracionSistema;
 import dev.gabus.dto.Configuracion.ConfiguracionSistemaRepository;
 import dev.gabus.dto.Estudiante.Estudiante;
 import dev.gabus.dto.Estudiante.EstudianteRepository;
+import dev.gabus.dto.Grado.Grado;
 import dev.gabus.dto.Grado.GradoRepository;
 import dev.gabus.dto.Usuario.Usuario;
 import dev.gabus.dto.Usuario.UsuarioRepository;
@@ -31,18 +33,21 @@ public class ConfiguracionController {
     private final UsuarioRepository usuarioRepository;
     private final GradoRepository gradoRepository;
     private final EstudianteRepository estudianteRepository;
+    private final ObjectMapper objectMapper;
 
     public ConfiguracionController(
             ConfiguracionSistemaRepository configuracionRepository,
             ReporteConfiguracionService reporteConfiguracionService,
             UsuarioRepository usuarioRepository,
             GradoRepository gradoRepository,
-            EstudianteRepository estudianteRepository) {
+            EstudianteRepository estudianteRepository,
+            ObjectMapper objectMapper) {
         this.configuracionRepository = configuracionRepository;
         this.reporteConfiguracionService = reporteConfiguracionService;
         this.usuarioRepository = usuarioRepository;
         this.gradoRepository = gradoRepository;
         this.estudianteRepository = estudianteRepository;
+        this.objectMapper = objectMapper;
     }
 
     // Obtener el nombre del token
@@ -126,6 +131,39 @@ public class ConfiguracionController {
         Long gradoId = estudiante.getGrado() != null ? estudiante.getGrado().getId() : null;
 
         return ResponseEntity.ok(reporteConfiguracionService.resolver(gradoId, usuario.getId()));
+    }
+
+    /**
+     * Capas de plantilla que necesita el docente para trabajar sin conexión:
+     * global, su propia capa y la de cada grado que imparte (crudas, sin
+     * fusionar). El cliente las combina igual que el servidor.
+     */
+    @GetMapping(value = "/reporte-boleta/resueltos", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<JsonNode> obtenerResueltos(Authentication authentication) {
+        Usuario usuario = usuarioActual(authentication);
+        if (usuario == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "No tienes permisos para consultar esta plantilla.");
+        }
+
+        List<Grado> grados = esAdmin(authentication)
+                ? gradoRepository.findAll()
+                : gradoRepository.findByProfesorId(usuario.getId());
+
+        ObjectNode respuesta = objectMapper.createObjectNode();
+        respuesta.set("global", reporteConfiguracionService.obtener(reporteConfiguracionService.claveGlobal()));
+        respuesta.set("usuario", reporteConfiguracionService.obtener(reporteConfiguracionService.claveUsuario(usuario.getId())));
+
+        ObjectNode capasGrados = objectMapper.createObjectNode();
+        for (Grado grado : grados) {
+            capasGrados.set(
+                    String.valueOf(grado.getId()),
+                    reporteConfiguracionService.obtener(reporteConfiguracionService.claveGrado(grado.getId())));
+        }
+        respuesta.set("grados", capasGrados);
+        respuesta.put("actualizadoEn", System.currentTimeMillis());
+
+        return ResponseEntity.ok(respuesta);
     }
 
     /**
