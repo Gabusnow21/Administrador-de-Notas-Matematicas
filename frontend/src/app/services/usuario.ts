@@ -14,6 +14,7 @@ export interface Usuario {
   password?: string; 
   role: string;   
   activo?: boolean;
+  escuelaId?: number | null;
   fechaEliminacion?: string;
   eliminadoPor?: number;
   syncStatus?: string;   

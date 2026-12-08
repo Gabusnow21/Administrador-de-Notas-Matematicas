@@ -21,6 +21,7 @@ import dev.gabus.dto.Grado.GradoRepository;
 import dev.gabus.dto.Usuario.Role;
 import dev.gabus.dto.Usuario.Usuario;
 import dev.gabus.dto.Usuario.UsuarioRepository;
+import dev.gabus.service.EscuelaService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -30,6 +31,7 @@ public class GradoController {
 
     private final GradoRepository gradoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final EscuelaService escuelaService;
 
     private Usuario getCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -41,7 +43,7 @@ public class GradoController {
     @GetMapping
     public ResponseEntity<List<Grado>> getAllGrados() {
         Usuario user = getCurrentUser();
-        if (user.getRole() == Role.ADMIN) {
+        if (user.getRole() != null && user.getRole().esAdministrador()) {
             return ResponseEntity.ok(gradoRepository.findAll());
         } else {
             return ResponseEntity.ok(gradoRepository.findByProfesorId(user.getId()));
@@ -57,7 +59,7 @@ public class GradoController {
         Grado grado = gradoOpt.get();
         Usuario user = getCurrentUser();
 
-        if (user.getRole() != Role.ADMIN) {
+        if (user.getRole() == null || !user.getRole().esAdministrador()) {
             if (grado.getProfesor() == null || !grado.getProfesor().getId().equals(user.getId())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
@@ -70,7 +72,7 @@ public class GradoController {
     public ResponseEntity<Grado> createGrado(@RequestBody Grado grado) {
         Usuario user = getCurrentUser();
         
-        if (user.getRole() != Role.ADMIN) {
+        if (user.getRole() == null || !user.getRole().esAdministrador()) {
             grado.setProfesor(user);
         } else {
             // Si es ADMIN, puede enviar el profesor en el JSON. 
@@ -84,6 +86,8 @@ public class GradoController {
                 grado.setProfesor(profesor);
             }
         }
+        // La escuela se hereda del contexto del usuario; nunca del payload.
+        grado.setEscuela(escuelaService.escuelaPara(user));
         return ResponseEntity.ok(gradoRepository.save(grado));
     }
 
@@ -99,8 +103,10 @@ public class GradoController {
         Optional<Grado> existingOpt = gradoRepository.findById(grado.getId());
         if (existingOpt.isEmpty()) return ResponseEntity.notFound().build();
         Grado existing = existingOpt.get();
+        // No se permite mover un grado de escuela desde el payload.
+        grado.setEscuela(existing.getEscuela());
 
-        if (user.getRole() != Role.ADMIN) {
+        if (user.getRole() == null || !user.getRole().esAdministrador()) {
             // Check ownership
             if (existing.getProfesor() == null || !existing.getProfesor().getId().equals(user.getId())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
@@ -134,7 +140,7 @@ public class GradoController {
         
         Grado grado = gradoRepository.findById(id).get();
 
-        if (user.getRole() != Role.ADMIN) {
+        if (user.getRole() == null || !user.getRole().esAdministrador()) {
              if (grado.getProfesor() == null || !grado.getProfesor().getId().equals(user.getId())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
              }

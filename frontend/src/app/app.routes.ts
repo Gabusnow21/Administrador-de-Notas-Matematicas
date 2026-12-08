@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './guards/admin-guard';
 import { teacherGuard } from './guards/teacher-guard';
 import { authGuard } from './guards/auth.guard';
+import { superAdminGuard } from './guards/super-admin.guard';
 import { LayoutComponent } from './components/layout/layout';
 
 export const routes: Routes = [
@@ -63,6 +64,11 @@ export const routes: Routes = [
                 path: 'configuracion/usuarios',
                 loadComponent: () => import('./components/gestion-usuarios/gestion-usuarios').then(m => m.GestionUsuarios),
                 canActivate: [adminGuard]
+            },
+            {
+                path: 'configuracion/escuelas',
+                loadComponent: () => import('./components/gestion-escuelas/gestion-escuelas').then(m => m.GestionEscuelas),
+                canActivate: [superAdminGuard]
             },
             {
                 path: 'configuracion/desactivados',

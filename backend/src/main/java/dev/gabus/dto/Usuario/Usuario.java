@@ -37,7 +37,7 @@ import lombok.ToString;
 @AllArgsConstructor // Constructor con todos los argumentos (de Lombok)
 @Entity // Indica que esta clase es una entidad JPA
 @Table(name = "_usuario", uniqueConstraints = {@UniqueConstraint(columnNames = {"username"})}) // Define la tabla y asegura que el username sea único
-@Filter(name = "escuelaFilter", condition = "escuela_id = :escuelaId")
+@Filter(name = "escuelaFilterUsuario", condition = "escuela_id = :escuelaId")
 public class Usuario implements UserDetails {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

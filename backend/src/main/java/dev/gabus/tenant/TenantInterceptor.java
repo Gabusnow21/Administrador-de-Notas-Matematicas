@@ -34,7 +34,12 @@ import jakarta.servlet.http.HttpServletResponse;
 public class TenantInterceptor implements HandlerInterceptor {
 
     public static final String FILTRO_ESCUELA = "escuelaFilter";
+    /** Filtro separado para usuarios: un SUPER_ADMIN debe seguir viéndose a sí mismo. */
+    public static final String FILTRO_USUARIO = "escuelaFilterUsuario";
     public static final String PARAM_ESCUELA = "escuelaId";
+
+    /** Cabecera con la escuela activa elegida por un SUPER_ADMIN. */
+    public static final String HEADER_ESCUELA = "X-Escuela-Id";
 
     private static final Logger log = LoggerFactory.getLogger(TenantInterceptor.class);
 
@@ -58,16 +63,20 @@ public class TenantInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        Long escuelaId = escuelaDelUsuarioAutenticado();
+        Usuario usuario = usuarioAutenticado();
+        Long escuelaId = escuelaDelUsuario(usuario, request);
         if (escuelaId == null) {
-            // Sin sesión, sin escuela o SUPER_ADMIN: no se filtra.
+            // Sin sesión, sin escuela o SUPER_ADMIN sin escuela elegida: no se filtra.
             return true;
         }
 
         try {
             Session session = entityManager.unwrap(Session.class);
-            Filter filtro = session.enableFilter(FILTRO_ESCUELA);
-            filtro.setParameter(PARAM_ESCUELA, escuelaId);
+            session.enableFilter(FILTRO_ESCUELA).setParameter(PARAM_ESCUELA, escuelaId);
+            if (usuario.getRole() != Role.SUPER_ADMIN) {
+                // El SUPER_ADMIN conserva visibilidad global de usuarios.
+                session.enableFilter(FILTRO_USUARIO).setParameter(PARAM_ESCUELA, escuelaId);
+            }
             TenantContext.set(escuelaId);
         } catch (RuntimeException ex) {
             // Si Open-EntityManager-In-View está desactivado no hay sesión que
@@ -88,20 +97,25 @@ public class TenantInterceptor implements HandlerInterceptor {
         TenantContext.clear();
     }
 
-    /** Escuela del usuario autenticado, o {@code null} si no aplica. */
-    private Long escuelaDelUsuarioAutenticado() {
+    /** Usuario autenticado (principal de Spring Security), o {@code null}. */
+    private Usuario usuarioAutenticado() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             return null;
         }
-
         Object principal = authentication.getPrincipal();
-        if (!(principal instanceof Usuario usuario)) {
+        return principal instanceof Usuario usuario ? usuario : null;
+    }
+
+    /** Escuela del usuario autenticado, o {@code null} si no aplica. */
+    private Long escuelaDelUsuario(Usuario usuario, HttpServletRequest request) {
+        if (usuario == null) {
             return null;
         }
 
         if (usuario.getRole() == Role.SUPER_ADMIN) {
-            return null;
+            // El SUPER_ADMIN ve todo por defecto y puede acotar con la cabecera.
+            return escuelaSeleccionada(request);
         }
 
         Long escuelaId = usuario.getEscuelaId();
@@ -109,5 +123,19 @@ public class TenantInterceptor implements HandlerInterceptor {
             log.warn("Usuario {} sin escuela asignada; se omite el filtro.", usuario.getUsername());
         }
         return escuelaId;
+    }
+
+    private Long escuelaSeleccionada(HttpServletRequest request) {
+        String valor = request.getHeader(HEADER_ESCUELA);
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            long id = Long.parseLong(valor.trim());
+            return id > 0 ? id : null;
+        } catch (NumberFormatException e) {
+            log.warn("Cabecera {} inválida: {}", HEADER_ESCUELA, valor);
+            return null;
+        }
     }
 }

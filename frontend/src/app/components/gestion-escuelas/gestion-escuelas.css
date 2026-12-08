@@ -1,0 +1,108 @@
+:host {
+  display: block;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.page-heading-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-primary);
+  font-size: var(--text-xl);
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.page-heading-subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.page-heading-action {
+  flex: none;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.mobile-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mobile-list-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+}
+
+.mobile-list-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobile-list-card-title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.mobile-list-card-meta {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.empty-state {
+  padding: var(--space-10) var(--space-5);
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+.empty-state > i {
+  display: block;
+  margin-bottom: var(--space-3);
+  color: var(--color-primary);
+  font-size: 2.5rem;
+}
+
+.empty-state h2 {
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.empty-state p {
+  max-width: 28rem;
+  margin: 0 auto var(--space-4);
+}
+
+.form-control,
+.form-select {
+  min-height: 44px;
+}
+
+@media (min-width: 768px) {
+  .page-heading-title {
+    font-size: var(--text-2xl);
+  }
+}

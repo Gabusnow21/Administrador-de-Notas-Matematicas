@@ -2,6 +2,8 @@ package dev.gabus.dto.Escuela;
 
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import org.hibernate.annotations.FilterDef;
 import org.hibernate.annotations.ParamDef;
 
@@ -35,6 +37,11 @@ import lombok.NoArgsConstructor;
         name = "escuelaFilter",
         applyToLoadByKey = true,
         parameters = {@ParamDef(name = "escuelaId", type = Long.class)})
+@FilterDef(
+        name = "escuelaFilterUsuario",
+        applyToLoadByKey = true,
+        parameters = {@ParamDef(name = "escuelaId", type = Long.class)})
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Escuela {
 
     /** Código de la escuela por defecto usada para el backfill inicial. */

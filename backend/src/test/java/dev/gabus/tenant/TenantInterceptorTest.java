@@ -34,6 +34,7 @@ class TenantInterceptorTest {
         filter = mock(Filter.class);
         when(entityManager.unwrap(Session.class)).thenReturn(session);
         when(session.enableFilter(TenantInterceptor.FILTRO_ESCUELA)).thenReturn(filter);
+        when(session.enableFilter(TenantInterceptor.FILTRO_USUARIO)).thenReturn(filter);
     }
 
     @AfterEach
@@ -78,7 +79,9 @@ class TenantInterceptorTest {
                 new MockHttpServletRequest(), new MockHttpServletResponse(), new Object());
 
         verify(session).enableFilter(TenantInterceptor.FILTRO_ESCUELA);
-        verify(filter).setParameter(TenantInterceptor.PARAM_ESCUELA, 7L);
+        verify(session).enableFilter(TenantInterceptor.FILTRO_USUARIO);
+        verify(filter, org.mockito.Mockito.times(2))
+                .setParameter(TenantInterceptor.PARAM_ESCUELA, 7L);
         assertThat(TenantContext.get()).isEqualTo(7L);
     }
 
@@ -88,6 +91,33 @@ class TenantInterceptorTest {
 
         interceptor(true).preHandle(
                 new MockHttpServletRequest(), new MockHttpServletResponse(), new Object());
+
+        verify(session, never()).enableFilter(TenantInterceptor.FILTRO_ESCUELA);
+        verify(session, never()).enableFilter(TenantInterceptor.FILTRO_USUARIO);
+        assertThat(TenantContext.isPresent()).isFalse();
+    }
+
+    @Test
+    void superAdminPuedeAcotarConLaCabeceraDeEscuela() throws Exception {
+        autenticar(Role.SUPER_ADMIN, null);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(TenantInterceptor.HEADER_ESCUELA, "5");
+
+        interceptor(true).preHandle(request, new MockHttpServletResponse(), new Object());
+
+        verify(session).enableFilter(TenantInterceptor.FILTRO_ESCUELA);
+        verify(session, never()).enableFilter(TenantInterceptor.FILTRO_USUARIO);
+        verify(filter).setParameter(TenantInterceptor.PARAM_ESCUELA, 5L);
+        assertThat(TenantContext.get()).isEqualTo(5L);
+    }
+
+    @Test
+    void superAdminConCabeceraInvalidaNoFiltra() throws Exception {
+        autenticar(Role.SUPER_ADMIN, null);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(TenantInterceptor.HEADER_ESCUELA, "abc");
+
+        interceptor(true).preHandle(request, new MockHttpServletResponse(), new Object());
 
         verify(session, never()).enableFilter(TenantInterceptor.FILTRO_ESCUELA);
         assertThat(TenantContext.isPresent()).isFalse();
@@ -109,6 +139,7 @@ class TenantInterceptorTest {
                 new MockHttpServletRequest(), new MockHttpServletResponse(), new Object());
 
         verify(session, never()).enableFilter(TenantInterceptor.FILTRO_ESCUELA);
+        verify(session, never()).enableFilter(TenantInterceptor.FILTRO_USUARIO);
     }
 
     @Test

@@ -47,9 +47,17 @@ sus grados). Sin conexión, la boleta resuelve global → grado → docente con 
   NIE). Verificado en Postgres: con el flag encendido solo se listan y leen
   filas de la escuela propia (404 en `findById` ajeno); con el flag apagado se
   mantiene el comportamiento anterior.
-- **Pendiente:** etapas 3–4 (plantillas por escuela, rol `SUPER_ADMIN` y UI de
-  gestión, activar el filtro por defecto, constraints únicos compuestos). Ver
-  secciones siguientes.
+- **Etapa 3 completada** (`feature/multi-escuela-modelo`): jerarquía de
+  plantillas `global → escuela:{id} → grado → docente`; API CRUD
+  `/api/escuelas` (solo SUPER_ADMIN) y `/api/escuelas/mia`; rol
+  `SUPER_ADMIN` operativo (actúa como administrador y queda exento del
+  filtro); cabecera `X-Escuela-Id` para acotar la vista de un SUPER_ADMIN;
+  auto-asignación de escuela al crear grados, trimestres, estudiantes y
+  usuarios; UI `gestion-escuelas`, selector de escuela en la cabecera y
+  ámbito “Mi escuela”/“Por escuela” en el editor de reportes.
+- **Pendiente (etapa 4):** activar el filtro por defecto, flujo público
+  `NIE → estudiante → escuela` y constraints únicos compuestos
+  (`grado`, `trimestre`, `codigo_progreso`). Ver secciones siguientes.
 
 ---
 

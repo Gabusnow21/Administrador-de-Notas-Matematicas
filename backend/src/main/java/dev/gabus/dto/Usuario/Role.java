@@ -6,5 +6,10 @@ public enum Role {
     ADMIN,
     USER,//  PROFESOR
     ESTUDIANTE,
-    INVITADO 
+    INVITADO;
+
+    /** ADMIN o SUPER_ADMIN: permisos administrativos. */
+    public boolean esAdministrador() {
+        return this == ADMIN || this == SUPER_ADMIN;
+    }
 }
