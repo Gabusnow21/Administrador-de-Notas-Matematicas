@@ -68,6 +68,18 @@ public class UsuarioController {
     // 2. Crear un usuario nuevo (Desde el panel de Admin)
     @PostMapping
     public ResponseEntity<?> create(@RequestBody RegisterRequest request) {
+        Usuario actual = getCurrentUser();
+        if (actual.getRole() == null || !actual.getRole().esAdministrador()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Solo un administrador puede crear usuarios."));
+        }
+
+        Role rolSolicitado = request.getRole() != null ? request.getRole() : Role.USER;
+        if (rolSolicitado == Role.SUPER_ADMIN && actual.getRole() != Role.SUPER_ADMIN) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Solo SUPER_ADMIN puede crear otro SUPER_ADMIN."));
+        }
+
         // 1. Verificar si ya existe
         var existente = usuarioRepository.findByUsername(request.getUsername());
         
@@ -83,15 +95,17 @@ public class UsuarioController {
         }
 
         // 2. Si no existe, lo creamos
+        var escuela = escuelaService.escuelaPara(actual);
         var user = Usuario.builder()
                 .nombre(request.getNombre())
                 .apellido(request.getApellido())
                 .username(request.getUsername())
                 .password(passwordEncoder.encode(request.getPassword()))
-                .role(request.getRole() != null ? request.getRole() : Role.USER)
+                .role(rolSolicitado)
                 // El usuario creado pertenece a la escuela del admin (o a la
                 // escuela elegida por un SUPER_ADMIN en la cabecera).
-                .escuela(escuelaService.escuelaPara(getCurrentUser()))
+                .escuela(escuela)
+                .escuelaId(escuela != null ? escuela.getId() : null)
                 .build();
         
         return ResponseEntity.ok(usuarioRepository.save(user));
@@ -149,8 +163,22 @@ public class UsuarioController {
 
     @PutMapping("/{id}")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody RegisterRequest request) {
+        Usuario actual = getCurrentUser();
+        if (actual.getRole() == null || !actual.getRole().esAdministrador()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Solo un administrador puede editar usuarios."));
+        }
+
         return usuarioRepository.findByIdAndActivoTrue(id).map(usuario -> {
-            
+            if (usuario.getRole() == Role.SUPER_ADMIN && actual.getRole() != Role.SUPER_ADMIN) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "Solo SUPER_ADMIN puede editar a un SUPER_ADMIN."));
+            }
+            if (request.getRole() == Role.SUPER_ADMIN && actual.getRole() != Role.SUPER_ADMIN) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "Solo SUPER_ADMIN puede asignar ese rol."));
+            }
+
             usuario.setNombre(request.getNombre());
             usuario.setApellido(request.getApellido());
             usuario.setUsername(request.getUsername());
