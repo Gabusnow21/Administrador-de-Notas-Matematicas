@@ -29,7 +29,8 @@ import lombok.ToString;
 @AllArgsConstructor
 @Entity
 @Table(name = "grado", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"nivel", "seccion"}) // Evita duplicados, ej. no puede haber dos "7mo A"
+    // Un grado se repite por escuela, no dentro de la misma escuela.
+    @UniqueConstraint(name = "uk_grado_nivel_seccion_escuela", columnNames = {"nivel", "seccion", "escuela_id"})
 })
 @Filter(name = "escuelaFilter", condition = "escuela_id = :escuelaId")
 public class Grado {

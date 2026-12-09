@@ -55,9 +55,15 @@ sus grados). Sin conexión, la boleta resuelve global → grado → docente con 
   auto-asignación de escuela al crear grados, trimestres, estudiantes y
   usuarios; UI `gestion-escuelas`, selector de escuela en la cabecera y
   ámbito “Mi escuela”/“Por escuela” en el editor de reportes.
-- **Pendiente (etapa 4):** activar el filtro por defecto, flujo público
-  `NIE → estudiante → escuela` y constraints únicos compuestos
-  (`grado`, `trimestre`, `codigo_progreso`). Ver secciones siguientes.
+- **Etapa 4 completada** (`feature/multi-escuela-activacion`): Flyway con
+  baseline (V1) migra el CHECK de roles y los unique compuestos
+  (`grado`, `trimestre`); el flujo público `NIE → estudiante → escuela`
+  resuelve la plantilla con la capa de escuela y la boleta filtra los
+  trimestres de esa escuela. El flag `TENANT_FILTER_ENABLED` sigue
+  apagado por defecto hasta validar en `ProductionTest`.
+- **Pendiente de decisión:** `estudiante.codigo_progreso` se mantiene único
+  global (NIE nacional); `escuela_id NOT NULL` se evaluará tras validar la
+  migración en producción. Ver secciones siguientes.
 
 ---
 

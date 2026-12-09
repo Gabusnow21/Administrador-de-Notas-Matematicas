@@ -30,8 +30,8 @@ import lombok.ToString;
 @AllArgsConstructor
 @Entity
 @Table(name = "trimestre", uniqueConstraints = {
-    // Evita crear "Trimestre 1" dos veces para el mismo año escolar
-    @UniqueConstraint(columnNames = {"nombre", "anio_escolar"}) 
+    // Un trimestre se repite por escuela, no dentro de la misma escuela.
+    @UniqueConstraint(name = "uk_trimestre_nombre_anio_escuela", columnNames = {"nombre", "anio_escolar", "escuela_id"})
 })
 @Filter(name = "escuelaFilter", condition = "escuela_id = :escuelaId")
 public class Trimestre {

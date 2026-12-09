@@ -45,9 +45,15 @@ public class ReporteService {
         Map<Materia, List<Calificacion>> notasPorMateria = todasLasNotas.stream()
                 .collect(Collectors.groupingBy(c -> c.getActividad().getMateria()));
 
-        // 2.1 Ordenar los trimestres cronologicamente para mapearlos por posicion:
-        // posicion 0 = I Trimestre (notaT1), 1 = II Trimestre (notaT2), 2 = III Trimestre (notaT3)
+        // 2.1 Ordenar los trimestres de la escuela del estudiante para mapearlos
+        // por posicion: 0 = I Trimestre (notaT1), 1 = II (notaT2), 2 = III (notaT3).
+        // En el flujo público no hay filtro de tenant, así que se acota aquí.
+        Long escuelaId = estudiante.getGrado() != null && estudiante.getGrado().getEscuela() != null
+                ? estudiante.getGrado().getEscuela().getId()
+                : null;
         List<Trimestre> trimestresOrdenados = trimestreRepository.findAll().stream()
+                .filter(t -> escuelaId == null
+                        || (t.getEscuela() != null && escuelaId.equals(t.getEscuela().getId())))
                 .sorted(java.util.Comparator.comparing(Trimestre::getFechaInicio)
                         .thenComparing(Trimestre::getId))
                 .toList();
