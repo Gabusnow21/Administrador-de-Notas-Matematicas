@@ -14,6 +14,7 @@ export interface Usuario {
   password?: string; 
   role: string;   
   activo?: boolean;
+  escuelaId?: number | null;
   fechaEliminacion?: string;
   eliminadoPor?: number;
   syncStatus?: string;   
@@ -34,7 +35,6 @@ export interface UsuarioDesactivado {
 export class UsuarioService {
   private http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}/usuarios`;
-  private registerUrl = `${environment.apiUrl}/auth/register`; // URL de registro
   private localDb = inject(LocalDbService);
 
   private get isOnline(): boolean { return navigator.onLine; }
@@ -85,7 +85,7 @@ export class UsuarioService {
     
     // 🛑 SI VIENE DE SYNC, RETORNA EL HTTP PURO (Sin catchError)
     if (fromSync) {
-      return this.http.post<Usuario>(this.registerUrl, usuario);
+      return this.http.post<Usuario>(this.apiUrl, usuario);
     }
 
     const guardarLocal = () => {
@@ -95,7 +95,9 @@ export class UsuarioService {
     };
 
     if (this.isOnline) {
-      return this.http.post<Usuario>(this.registerUrl, usuario).pipe(
+      // Alta desde el panel de administración: pasa por el endpoint
+      // autenticado para respetar el rol y la escuela del admin actual.
+      return this.http.post<Usuario>(this.apiUrl, usuario).pipe(
         tap(u => {
            this.localDb.usuarios.put({ ...u, syncStatus: 'synced' as const });
         }),

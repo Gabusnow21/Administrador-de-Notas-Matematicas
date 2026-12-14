@@ -108,7 +108,9 @@
 
             <div class="user-role mb-3 mb-md-0">
               <span class="d-md-none fw-bold text-muted me-2">Rol:</span>
-              @if (u.role === 'ADMIN') {
+              @if (u.role === 'SUPER_ADMIN') {
+                <span class="badge bg-dark">SUPER_ADMIN</span>
+              } @else if (u.role === 'ADMIN') {
                 <span class="badge bg-danger">ADMINISTRADOR</span>
               } @else {
                 <span class="badge bg-info text-dark">PROFESOR</span>
@@ -119,7 +121,7 @@
               <button class="btn btn-touch btn-outline-warning" (click)="editar(u)" title="Editar">
                 <i class="bi bi-pencil-fill"></i>
               </button>
-              @if (u.role !== 'ADMIN') {
+              @if (u.role !== 'ADMIN' && u.role !== 'SUPER_ADMIN') {
                 <button class="btn btn-touch btn-outline-danger" (click)="eliminar(u.id!)" title="Desactivar">
                   <i class="bi bi-person-dash-fill"></i>
                 </button>

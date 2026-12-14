@@ -3,12 +3,13 @@ import { vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { GestionReportes } from './gestion-reportes';
 import { CONFIGURACION_REPORTE_POR_DEFECTO } from '../../services/reporte-config.service';
 import { GradoService } from '../../services/grado';
 import { UsuarioService } from '../../services/usuario';
+import { EscuelaService } from '../../services/escuela';
 import { environment } from '../../environments/environment';
 
 const URL_CONFIG = `${environment.apiUrl}/configuracion/reporte-boleta`;
@@ -29,6 +30,14 @@ describe('GestionReportes', () => {
         provideRouter([]),
         // Stubs: evitan IndexedDB (no disponible en jsdom) y aíslan el HTTP.
         { provide: GradoService, useValue: { getGrados: () => of(GRADOS) } },
+        {
+          provide: EscuelaService,
+          // Sin escuela propia: el editor cae a la plantilla global (comportamiento histórico).
+          useValue: {
+            listar: () => of([{ id: 1, nombre: 'Escuela A', codigo: 'A', activo: true }]),
+            mia: () => throwError(() => new Error('sin escuela')),
+          },
+        },
         {
           provide: UsuarioService,
           useValue: {
@@ -157,6 +166,27 @@ describe('GestionReportes', () => {
     const bloque = component.borrador.conducta.bloques[0];
     expect(component.accionesItem(bloque, 0)[0].disabled).toBe(true);
     expect(component.accionesBloque().map(item => item.id)).toEqual(['agregar-item', 'eliminar']);
+  });
+
+  it('el SUPER_ADMIN parte de la plantilla global y carga las escuelas', async () => {
+    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+    const payload = btoa(JSON.stringify({
+      sub: 'super@test.local',
+      role: 'SUPER_ADMIN',
+      nombre: 'Super Admin',
+      exp: 9999999999,
+    }));
+    localStorage.setItem('authToken', `${header}.${payload}.fake_signature`);
+
+    try {
+      await cargarConfiguracion();
+
+      expect(component.esSuperAdmin).toBe(true);
+      expect(component.ambito).toBe('global');
+      expect(component.escuelas.map((e) => e.codigo)).toEqual(['A']);
+    } finally {
+      localStorage.removeItem('authToken');
+    }
   });
 
   it('cambia de ámbito y carga la plantilla del grado seleccionado', async () => {

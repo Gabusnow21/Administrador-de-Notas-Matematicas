@@ -53,7 +53,7 @@ public class AsistenciaController {
     }
 
     private boolean canAccessGrado(Usuario user, Grado grado) {
-        if (user.getRole() == Role.ADMIN) return true;
+        if (user.getRole() != null && user.getRole().esAdministrador()) return true;
         if (grado == null || grado.getProfesor() == null) return false;
         return grado.getProfesor().getId().equals(user.getId());
     }

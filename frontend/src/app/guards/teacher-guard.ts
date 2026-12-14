@@ -13,7 +13,7 @@ export const teacherGuard: CanActivateFn = (route, state) => {
     return false;
   }
 
-  if (authService.isTeacher() || authService.isAdmin()) {
+  if (authService.isTeacher() || authService.isAdmin() || authService.isSuperAdmin()) {
     return true;
   } else {
     toast.warning('Acceso denegado: Se requieren permisos de Profesor o Administrador.');

@@ -11,6 +11,7 @@ import dev.gabus.Config.JwtService;
 import dev.gabus.dto.Usuario.Role;
 import dev.gabus.dto.Usuario.Usuario;
 import dev.gabus.dto.Usuario.UsuarioRepository;
+import dev.gabus.service.EscuelaService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -20,6 +21,7 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final EscuelaService escuelaService;
 
     public Usuario register(RegisterRequest request) {
         var existente = repository.findByUsername(request.getUsername());
@@ -38,7 +40,12 @@ public class AuthenticationService {
                 .apellido(request.getApellido())
                 .username(request.getUsername())
                 .password(passwordEncoder.encode(request.getPassword())) // Encriptamos password
-                .role(request.getRole() != null ? request.getRole() : Role.USER) 
+                // El registro público siempre crea docentes: los roles
+                // administrativos solo se asignan desde el panel de usuarios.
+                .role(Role.USER)
+                // Sin escuela elegida, el registro público entra a la escuela
+                // por defecto (la asignación fina la hace un SUPER_ADMIN).
+                .escuela(escuelaService.obtenerOCrearEscuelaPorDefecto())
                 .build();
         
         return repository.save(user);

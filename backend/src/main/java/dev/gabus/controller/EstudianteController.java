@@ -29,6 +29,7 @@ import dev.gabus.dto.Usuario.Role;
 import dev.gabus.dto.Usuario.Usuario;
 import dev.gabus.dto.Usuario.UsuarioRepository;
 import dev.gabus.service.BajaLogicaService;
+import dev.gabus.service.EscuelaService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 
@@ -42,6 +43,7 @@ public class EstudianteController {
     private final GradoRepository gradoRepository;
     private final UsuarioRepository usuarioRepository;
     private final BajaLogicaService bajaLogicaService;
+    private final EscuelaService escuelaService;
 
     private Usuario getCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -50,7 +52,7 @@ public class EstudianteController {
     }
 
     private boolean canAccessGrado(Usuario user, Grado grado) {
-        if (user.getRole() == Role.ADMIN) return true;
+        if (user.getRole() != null && user.getRole().esAdministrador()) return true;
         // Added null check for grado here as well, although controller methods check it before calling.
         if (grado == null || grado.getProfesor() == null) return false; 
         return grado.getProfesor().getId().equals(user.getId());
@@ -61,7 +63,7 @@ public class EstudianteController {
         Usuario user = getCurrentUser();
         List<Estudiante> allStudents = estudianteRepository.findByActivoTrue();
 
-        if (user.getRole() == Role.ADMIN) {
+        if (user.getRole() != null && user.getRole().esAdministrador()) {
             return ResponseEntity.ok(allStudents);
         } else {
             List<Estudiante> filtered = allStudents.stream()
@@ -144,7 +146,7 @@ public class EstudianteController {
         Usuario user = getCurrentUser();
         List<Estudiante> students = estudianteRepository.findByNfcIdIsNullAndActivoTrue();
         
-        if (user.getRole() == Role.ADMIN) {
+        if (user.getRole() != null && user.getRole().esAdministrador()) {
              return ResponseEntity.ok(students);
         }
         else {
@@ -170,6 +172,7 @@ public class EstudianteController {
                 .apellidos(request.getApellidos())
                 .email(request.getEmail())
                 .grado(grado)
+                .escuela(grado.getEscuela() != null ? grado.getEscuela() : escuelaService.escuelaPara(user))
                 .codigoProgreso(request.getCodigoProgreso())
                 .build();
         try {
@@ -217,6 +220,9 @@ public class EstudianteController {
                 }
 
                 estudiante.setGrado(nuevoGrado);
+                if (nuevoGrado.getEscuela() != null) {
+                    estudiante.setEscuela(nuevoGrado.getEscuela());
+                }
             }
             
             try {

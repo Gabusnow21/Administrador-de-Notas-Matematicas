@@ -150,7 +150,7 @@ public class TicketController {
 
     /**
      * Plantilla del reporte efectiva para el estudiante (por NIE), usada por la
-     * vista pública de padres: global → grado → docente del grado.
+     * vista pública de padres: global → escuela → grado → docente del grado.
      * No expone plantillas de otros docentes ni datos sensibles.
      */
     @GetMapping("/reporte-config/{nie}")
@@ -166,10 +166,15 @@ public class TicketController {
         }
 
         Long gradoId = estudiante.getGrado() != null ? estudiante.getGrado().getId() : null;
+        Long escuelaId = estudiante.getGrado() != null && estudiante.getGrado().getEscuela() != null
+                ? estudiante.getGrado().getEscuela().getId()
+                : null;
         Long profesorId = estudiante.getGrado() != null && estudiante.getGrado().getProfesor() != null
                 ? estudiante.getGrado().getProfesor().getId()
                 : null;
 
-        return ResponseEntity.ok(reporteConfiguracionService.resolver(gradoId, profesorId));
+        // El NIE resuelve la escuela del estudiante: la plantilla pública se
+        // limita a esa capa y no expone configuraciones de otras escuelas.
+        return ResponseEntity.ok(reporteConfiguracionService.resolver(escuelaId, gradoId, profesorId));
     }
 }

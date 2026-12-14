@@ -32,10 +32,38 @@
 sus grados). Sin conexión, la boleta resuelve global → grado → docente con esa
 última copia y cae a la plantilla global si aún no hay caché.
 
-### Objetivo 2 — Escalabilidad por escuelas: PENDIENTE
+### Objetivo 2 — Escalabilidad por escuelas: EN CURSO
 
-Sin cambios: requiere tabla `escuela`, `escuela_id` en usuarios/grados/
-estudiantes, filtro de tenant y rol `SUPER_ADMIN` (ver secciones siguientes).
+- **Etapa 1 completada** (`feature/multi-escuela-modelo`): entidad `Escuela`
+  (tabla `escuela`), columna `escuela_id` nullable en `_usuario`, `grado`,
+  `estudiante` y `trimestre`, y backfill idempotente a la “Escuela por
+  defecto” en cada arranque (`EscuelaService` + `EscuelaBackfillRunner`).
+  Sin cambios de comportamiento: los endpoints siguen igual y no hay filtro.
+- **Etapa 2 completada** (`feature/multi-escuela-modelo`): filtro Hibernate
+  `escuelaFilter` en `_usuario`, `grado`, `estudiante` y `trimestre`, activado
+  por `TenantInterceptor` con la escuela del usuario autenticado. Flag
+  `app.tenant.enabled` / `TENANT_FILTER_ENABLED` **apagado por defecto**;
+  `SUPER_ADMIN` exento y flujo público sin filtrar (pendiente de resolver por
+  NIE). Verificado en Postgres: con el flag encendido solo se listan y leen
+  filas de la escuela propia (404 en `findById` ajeno); con el flag apagado se
+  mantiene el comportamiento anterior.
+- **Etapa 3 completada** (`feature/multi-escuela-modelo`): jerarquía de
+  plantillas `global → escuela:{id} → grado → docente`; API CRUD
+  `/api/escuelas` (solo SUPER_ADMIN) y `/api/escuelas/mia`; rol
+  `SUPER_ADMIN` operativo (actúa como administrador y queda exento del
+  filtro); cabecera `X-Escuela-Id` para acotar la vista de un SUPER_ADMIN;
+  auto-asignación de escuela al crear grados, trimestres, estudiantes y
+  usuarios; UI `gestion-escuelas`, selector de escuela en la cabecera y
+  ámbito “Mi escuela”/“Por escuela” en el editor de reportes.
+- **Etapa 4 completada** (`feature/multi-escuela-activacion`): Flyway con
+  baseline (V1) migra el CHECK de roles y los unique compuestos
+  (`grado`, `trimestre`); el flujo público `NIE → estudiante → escuela`
+  resuelve la plantilla con la capa de escuela y la boleta filtra los
+  trimestres de esa escuela. El flag `TENANT_FILTER_ENABLED` sigue
+  apagado por defecto hasta validar en `ProductionTest`.
+- **Pendiente de decisión:** `estudiante.codigo_progreso` se mantiene único
+  global (NIE nacional); `escuela_id NOT NULL` se evaluará tras validar la
+  migración en producción. Ver secciones siguientes.
 
 ---
 

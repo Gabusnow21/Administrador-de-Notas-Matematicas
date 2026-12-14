@@ -21,11 +21,13 @@ import { Usuario, UsuarioService } from '../../services/usuario';
 import { logoDerecha, logoIzquierda } from '../../services/reporte-assets';
 import { ToastService } from '../../services/toast.service';
 import { BoletaData } from '../../services/ticket.service';
+import { Escuela, EscuelaService } from '../../services/escuela';
+import { AuthService } from '../../services/auth';
 import { ActionMenuComponent, ActionMenuItem } from '../shared/action-menu/action-menu';
 
 type Pestana = 'encabezado' | 'estudiante' | 'materias' | 'conducta' | 'avanzado' | 'vista-previa';
 type LadoLogo = 'logoIzquierda' | 'logoDerecha';
-type TipoAmbito = 'global' | 'grado' | 'usuario';
+type TipoAmbito = 'global' | 'escuela' | 'grado' | 'usuario';
 
 interface EntradaPestana {
   id: Pestana;
@@ -45,6 +47,8 @@ export class GestionReportes implements OnInit, OnDestroy {
   private reporteService = inject(Reporte);
   private gradosService = inject(GradoService);
   private usuariosService = inject(UsuarioService);
+  private escuelaService = inject(EscuelaService);
+  private authService = inject(AuthService);
   private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
   private sanitizer = inject(DomSanitizer);
@@ -76,6 +80,11 @@ export class GestionReportes implements OnInit, OnDestroy {
   docenteId: number | null = null;
   usuarioActual: Usuario | null = null;
 
+  esSuperAdmin = false;
+  escuelas: Escuela[] = [];
+  escuelaActual: Escuela | null = null;
+  escuelaId: number | null = null;
+
   cargando = true;
   guardando = false;
   sucio = false;
@@ -101,6 +110,7 @@ export class GestionReportes implements OnInit, OnDestroy {
 
   private async inicializar(): Promise<void> {
     this.cargando = true;
+    this.esSuperAdmin = this.authService.isSuperAdmin();
     try {
       const grados = await firstValueFrom(this.gradosService.getGrados());
 
@@ -115,6 +125,26 @@ export class GestionReportes implements OnInit, OnDestroy {
       } else {
         this.grados = grados;
         this.docentes = await firstValueFrom(this.usuariosService.getTeachers());
+
+        if (this.esSuperAdmin) {
+          this.escuelas = await firstValueFrom(this.escuelaService.listar());
+          this.tipoAmbito = 'global';
+          this.ambito = AMBITO_GLOBAL;
+        } else {
+          // El ADMIN trabaja por defecto en la plantilla de su escuela.
+          try {
+            const mia = await firstValueFrom(this.escuelaService.mia());
+            this.escuelaActual = mia;
+            this.escuelaId = mia.id ?? null;
+            if (this.escuelaId) {
+              this.tipoAmbito = 'escuela';
+              this.ambito = `escuela:${this.escuelaId}`;
+            }
+          } catch {
+            this.tipoAmbito = 'global';
+            this.ambito = AMBITO_GLOBAL;
+          }
+        }
       }
     } catch {
       this.toast.error('No se pudieron cargar los ámbitos disponibles.');
@@ -130,6 +160,10 @@ export class GestionReportes implements OnInit, OnDestroy {
   }
 
   get etiquetaAmbito(): string {
+    if (this.tipoAmbito === 'escuela') {
+      const escuela = this.escuelas.find(e => e.id === this.escuelaId) ?? this.escuelaActual;
+      return escuela ? escuela.nombre : 'Escuela';
+    }
     if (this.tipoAmbito === 'grado') {
       return this.nombreGrado(this.gradoId) || 'Grado';
     }
@@ -153,6 +187,10 @@ export class GestionReportes implements OnInit, OnDestroy {
 
     if (tipo === 'global') {
       this.ambito = AMBITO_GLOBAL;
+    } else if (tipo === 'escuela') {
+      this.escuelaId = this.escuelaId
+        ?? (this.esSuperAdmin ? this.escuelas[0]?.id ?? null : this.escuelaActual?.id ?? null);
+      this.ambito = this.escuelaId ? `escuela:${this.escuelaId}` : AMBITO_GLOBAL;
     } else if (tipo === 'grado') {
       this.gradoId = this.gradoId ?? this.grados[0]?.id ?? null;
       this.ambito = this.gradoId ? `grado:${this.gradoId}` : AMBITO_GLOBAL;
@@ -167,6 +205,21 @@ export class GestionReportes implements OnInit, OnDestroy {
       return;
     }
 
+    await this.cargar();
+  }
+
+  async seleccionarEscuela(id: number | string): Promise<void> {
+    const escuelaId = Number(id);
+    if (!escuelaId || this.ambito === `escuela:${escuelaId}`) return;
+
+    const previo = this.ambito;
+    this.ambito = `escuela:${escuelaId}`;
+    if (!this.confirmarCambioAmbito()) {
+      this.ambito = previo;
+      return;
+    }
+    this.escuelaId = escuelaId;
+    this.tipoAmbito = 'escuela';
     await this.cargar();
   }
 

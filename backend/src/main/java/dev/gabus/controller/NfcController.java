@@ -39,7 +39,7 @@ public class NfcController {
     }
 
     private boolean canAccessStudent(Usuario user, Estudiante estudiante) {
-        if (user.getRole() == Role.ADMIN) return true;
+        if (user.getRole() != null && user.getRole().esAdministrador()) return true;
         if (estudiante.getGrado() == null || estudiante.getGrado().getProfesor() == null) return false;
         return estudiante.getGrado().getProfesor().getId().equals(user.getId());
     }

@@ -36,11 +36,30 @@
                 [ngModel]="tipoAmbito"
                 (ngModelChange)="seleccionarTipoAmbito($event)"
               >
-                <option value="global">Global (toda la institución)</option>
+                @if (esSuperAdmin) {
+                  <option value="global">Global (toda la institución)</option>
+                }
+                <option value="escuela">{{ esSuperAdmin ? 'Por escuela' : 'Mi escuela' }}</option>
                 <option value="grado">Por grado</option>
                 <option value="usuario">Por docente</option>
               </select>
             </div>
+
+            @if (tipoAmbito === 'escuela' && esSuperAdmin) {
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1" for="escuelaAmbito">Escuela</label>
+                <select
+                  id="escuelaAmbito"
+                  class="form-select form-select-sm"
+                  [ngModel]="escuelaId"
+                  (ngModelChange)="seleccionarEscuela($event)"
+                >
+                  @for (escuela of escuelas; track escuela.id) {
+                    <option [ngValue]="escuela.id">{{ escuela.nombre }} ({{ escuela.codigo }})</option>
+                  }
+                </select>
+              </div>
+            }
 
             @if (tipoAmbito === 'grado') {
               <div class="col-md-4">
