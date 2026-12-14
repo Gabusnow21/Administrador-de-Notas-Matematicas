@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { SyncService } from '../../services/sync';
 import { AuthService } from '../../services/auth';
 import { ToastService } from '../../services/toast.service';
+import { Escuela, EscuelaService } from '../../services/escuela';
 
 
 @Component({
@@ -18,10 +19,12 @@ import { ToastService } from '../../services/toast.service';
 
 export class GestionUsuarios implements OnInit {
   public syncService = inject(SyncService);
-  private authService = inject(AuthService);
+  public authService = inject(AuthService);
   private usuarioService = inject(UsuarioService);
+  private escuelaService = inject(EscuelaService);
   private toast = inject(ToastService);
 
+  escuelas: Escuela[] = [];
   usuarios: Usuario[] = [];
   usuariosInactivos: UsuarioDesactivado[] = [];
   loading: boolean = true;
@@ -37,12 +40,24 @@ export class GestionUsuarios implements OnInit {
     apellido: '',
     username: '',
     password: '',
-    role: 'USER' 
+    role: 'USER',
+    escuelaId: null,
   };
 
   ngOnInit() {
     this.cargarUsuarios();
     this.cargarInactivos();
+    if (this.authService.isSuperAdmin()) {
+      this.escuelaService.listar().subscribe({
+        next: (escuelas) => (this.escuelas = escuelas),
+        error: () => (this.escuelas = []),
+      });
+    }
+  }
+
+  nombreEscuela(usuario: Usuario): string {
+    if (!usuario.escuelaId) return 'Sin escuela';
+    return this.escuelas.find((e) => e.id === usuario.escuelaId)?.nombre ?? `Escuela #${usuario.escuelaId}`;
   }
 
   cargarUsuarios() {
@@ -145,12 +160,12 @@ export class GestionUsuarios implements OnInit {
   cancelar() {
     this.mostrarFormulario = false;
     this.esEdicion = false;
-    this.nuevoUsuario = { nombre: '', apellido: '', username: '', password: '', role: 'USER' };
+    this.nuevoUsuario = { nombre: '', apellido: '', username: '', password: '', role: 'USER', escuelaId: null };
   }
 
   limpiarFormulario() {
-    this.nuevoUsuario = { 
-      nombre: '', apellido: '', username: '', password: '', role: 'USER' 
+    this.nuevoUsuario = {
+      nombre: '', apellido: '', username: '', password: '', role: 'USER', escuelaId: null
     };
   }
 
