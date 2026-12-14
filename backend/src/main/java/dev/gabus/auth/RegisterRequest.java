@@ -15,5 +15,6 @@ public class RegisterRequest {
     private String username; // Email
     private String password;
     private Role role;
-    
+    /** Escuela cuando un SUPER_ADMIN crea o edita un usuario. */
+    private Long escuelaId;
 }
