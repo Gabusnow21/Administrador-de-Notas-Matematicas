@@ -39,7 +39,7 @@ public class MateriaController {
     @GetMapping
     public ResponseEntity<List<Materia>> getAll() {
         Usuario user = getCurrentUser();
-        if (user.getRole() == Role.ADMIN) {
+        if (user.getRole() != null && user.getRole().esAdministrador()) {
             return ResponseEntity.ok(materiaRepository.findAll());
         } else {
             return ResponseEntity.ok(materiaRepository.findByProfesorId(user.getId()));
@@ -50,7 +50,7 @@ public class MateriaController {
     public ResponseEntity<Materia> create(@RequestBody Materia materia) {
         Usuario user = getCurrentUser();
         
-        if (user.getRole() != Role.ADMIN) {
+        if (user.getRole() == null || !user.getRole().esAdministrador()) {
             materia.setProfesor(user);
         } else {
             // Admin can assign, but if not provided, assign to self or leave null (if business logic allows)
@@ -75,7 +75,7 @@ public class MateriaController {
         if (existingOpt.isEmpty()) return ResponseEntity.notFound().build();
         Materia existing = existingOpt.get();
 
-        if (user.getRole() != Role.ADMIN) {
+        if (user.getRole() == null || !user.getRole().esAdministrador()) {
             // Check ownership
             if (existing.getProfesor() == null || !existing.getProfesor().getId().equals(user.getId())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
@@ -98,7 +98,7 @@ public class MateriaController {
         
         Materia materia = materiaRepository.findById(id).get();
 
-        if (user.getRole() != Role.ADMIN) {
+        if (user.getRole() == null || !user.getRole().esAdministrador()) {
              // Check ownership
              if (materia.getProfesor() == null || !materia.getProfesor().getId().equals(user.getId())) {
                  return ResponseEntity.status(HttpStatus.FORBIDDEN).build();

@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import dev.gabus.dto.Configuracion.ConfiguracionSistemaRepository;
 import dev.gabus.dto.Configuracion.ReporteConfiguracion;
 import dev.gabus.dto.Configuracion.ReporteConfiguracionRepository;
+import dev.gabus.dto.Escuela.Escuela;
+import dev.gabus.dto.Escuela.EscuelaRepository;
 import dev.gabus.dto.Estudiante.Estudiante;
 import dev.gabus.dto.Estudiante.EstudianteRepository;
 import dev.gabus.dto.Grado.Grado;
@@ -41,6 +43,7 @@ class ConfiguracionControllerTest {
     private UsuarioRepository usuarioRepository;
     private GradoRepository gradoRepository;
     private EstudianteRepository estudianteRepository;
+    private EscuelaRepository escuelaRepository;
     private ConfiguracionController controller;
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -55,6 +58,7 @@ class ConfiguracionControllerTest {
         usuarioRepository = mock(UsuarioRepository.class);
         gradoRepository = mock(GradoRepository.class);
         estudianteRepository = mock(EstudianteRepository.class);
+        escuelaRepository = mock(EscuelaRepository.class);
 
         when(reporteRepository.findById(anyString())).thenReturn(Optional.empty());
         when(reporteRepository.save(any(ReporteConfiguracion.class)))
@@ -67,6 +71,7 @@ class ConfiguracionControllerTest {
                 usuarioRepository,
                 gradoRepository,
                 estudianteRepository,
+                escuelaRepository,
                 mapper);
 
         admin = Usuario.builder()
@@ -169,6 +174,74 @@ class ConfiguracionControllerTest {
     // ------------------------------------------------------------------
     // Lectura (GET)
     // ------------------------------------------------------------------
+
+    @Test
+    void adminSoloEditaPlantillasDeSuEscuelaCuandoHayVarias() {
+        when(escuelaRepository.count()).thenReturn(2L);
+
+        Escuela escuelaA = Escuela.builder().id(1L).nombre("A").codigo("A").build();
+        Escuela escuelaB = Escuela.builder().id(2L).nombre("B").codigo("B").build();
+        Usuario adminA = Usuario.builder()
+                .id(10L).nombre("Admin").apellido("A").username("adminA@test.local")
+                .role(Role.ADMIN).escuelaId(1L).build();
+        Usuario docenteA = Usuario.builder()
+                .id(7L).nombre("Docente").apellido("A").username("docenteA@test.local")
+                .role(Role.USER).escuelaId(1L).build();
+        Usuario docenteB = Usuario.builder()
+                .id(8L).nombre("Docente").apellido("B").username("docenteB@test.local")
+                .role(Role.USER).escuelaId(2L).build();
+        Grado gradoA = Grado.builder().id(10L).nivel("7mo").seccion("A").anioEscolar(2026)
+                .profesor(docenteA).escuela(escuelaA).build();
+        Grado gradoB = Grado.builder().id(11L).nivel("8vo").seccion("B").anioEscolar(2026)
+                .profesor(docenteB).escuela(escuelaB).build();
+
+        when(usuarioRepository.findByUsername(adminA.getUsername())).thenReturn(Optional.of(adminA));
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(docenteA));
+        when(usuarioRepository.findById(8L)).thenReturn(Optional.of(docenteB));
+        when(gradoRepository.findById(10L)).thenReturn(Optional.of(gradoA));
+        when(gradoRepository.findById(11L)).thenReturn(Optional.of(gradoB));
+
+        Authentication authA = autenticacion(adminA);
+
+        assertThat(controller.guardarReporteBoleta(configValida(), "escuela:1", authA)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(controller.guardarReporteBoleta(configValida(), "grado:10", authA)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(controller.guardarReporteBoleta(configValida(), "usuario:7", authA)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThatThrownBy(() -> controller.guardarReporteBoleta(configValida(), "global", authA))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        assertThatThrownBy(() -> controller.guardarReporteBoleta(configValida(), "escuela:2", authA))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        assertThatThrownBy(() -> controller.guardarReporteBoleta(configValida(), "grado:11", authA))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        assertThatThrownBy(() -> controller.guardarReporteBoleta(configValida(), "usuario:8", authA))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void superAdminPuedeEditarCualquierEscuelaYLaGlobal() {
+        when(escuelaRepository.count()).thenReturn(2L);
+        Usuario superAdmin = Usuario.builder()
+                .id(99L).nombre("Super").apellido("Admin").username("super@test.local")
+                .role(Role.SUPER_ADMIN).build();
+        when(usuarioRepository.findByUsername(superAdmin.getUsername()))
+                .thenReturn(Optional.of(superAdmin));
+
+        Authentication auth = autenticacion(superAdmin);
+
+        assertThat(controller.guardarReporteBoleta(configValida(), "global", auth)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(controller.guardarReporteBoleta(configValida(), "escuela:1", auth)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(controller.guardarReporteBoleta(configValida(), "escuela:2", auth)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
 
     @Test
     void docentePuedeLeerLaGlobalPeroNoOtrosAmbitosAjenos() {

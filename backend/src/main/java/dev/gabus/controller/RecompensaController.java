@@ -35,7 +35,7 @@ public class RecompensaController {
     @GetMapping
     public ResponseEntity<List<Recompensa>> getAllRecompensas() {
         Usuario user = getCurrentUser();
-        if (user.getRole() == Role.ADMIN) {
+        if (user.getRole() != null && user.getRole().esAdministrador()) {
              return ResponseEntity.ok(recompensaRepository.findAll());
         } else {
              return ResponseEntity.ok(recompensaRepository.findByProfesorId(user.getId()));
@@ -47,7 +47,7 @@ public class RecompensaController {
     public ResponseEntity<Recompensa> createRecompensa(@RequestBody Recompensa recompensa) {
         Usuario user = getCurrentUser();
         
-        if (user.getRole() != Role.ADMIN) {
+        if (user.getRole() == null || !user.getRole().esAdministrador()) {
             recompensa.setProfesor(user);
         } else {
             if (recompensa.getProfesor() == null) {
@@ -70,7 +70,7 @@ public class RecompensaController {
         Recompensa recompensa = recompensaOptional.get();
 
         // Si no es ADMIN, verificar que sea el dueño
-        if (user.getRole() != Role.ADMIN) {
+        if (user.getRole() == null || !user.getRole().esAdministrador()) {
             if (recompensa.getProfesor() != null && !recompensa.getProfesor().getId().equals(user.getId())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
@@ -83,7 +83,7 @@ public class RecompensaController {
         recompensa.setImagenUrl(recompensaDetails.getImagenUrl());
         
         // Lógica para el profesor:
-        if (user.getRole() == Role.ADMIN) {
+        if (user.getRole() != null && user.getRole().esAdministrador()) {
             if (recompensaDetails.getProfesor() != null) {
                 recompensa.setProfesor(recompensaDetails.getProfesor());
             }
@@ -107,7 +107,7 @@ public class RecompensaController {
 
         Recompensa recompensa = recompensaOptional.get();
 
-        if (user.getRole() != Role.ADMIN) {
+        if (user.getRole() == null || !user.getRole().esAdministrador()) {
             if (recompensa.getProfesor() != null && !recompensa.getProfesor().getId().equals(user.getId())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }

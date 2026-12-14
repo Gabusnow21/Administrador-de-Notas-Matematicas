@@ -8,8 +8,26 @@
 <div class="main-content-wrapper" [class.expanded]="sidebar.isExpanded">
   <nav class="navbar navbar-dark bg-primary shadow sticky-top">
     <div class="container-fluid">
-      <div class="d-flex align-items-center">
+      <div class="d-flex align-items-center gap-2">
         <span class="navbar-brand mb-0 h1 fw-bold d-none d-sm-inline">Administrador de Notas Matemáticas</span>
+
+        @if (authService.isSuperAdmin()) {
+          <div class="school-selector-wrap d-none d-lg-flex align-items-center gap-2">
+            <label class="visually-hidden" for="escuelaActiva">Escuela activa</label>
+            <i class="bi bi-buildings" aria-hidden="true"></i>
+            <select
+              id="escuelaActiva"
+              class="form-select form-select-sm school-selector"
+              [ngModel]="escuelaSeleccionada"
+              (ngModelChange)="cambiarEscuela($event)"
+            >
+              <option [ngValue]="null">Todas las escuelas</option>
+              @for (escuela of escuelas; track escuela.id) {
+                <option [ngValue]="escuela.id">{{ escuela.nombre }}</option>
+              }
+            </select>
+          </div>
+        }
       </div>
 
       <div class="d-flex align-items-center gap-2 position-relative">
@@ -39,6 +57,23 @@
             <h6 class="mb-0 fw-bold text-body">Usuario</h6>
             <small class="text-muted">{{ authService.getRole() }}</small>
           </div>
+
+          @if (authService.isSuperAdmin()) {
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" for="escuelaActivaMenu">Escuela activa</label>
+              <select
+                id="escuelaActivaMenu"
+                class="form-select form-select-sm"
+                [ngModel]="escuelaSeleccionada"
+                (ngModelChange)="cambiarEscuela($event)"
+              >
+                <option [ngValue]="null">Todas las escuelas</option>
+                @for (escuela of escuelas; track escuela.id) {
+                  <option [ngValue]="escuela.id">{{ escuela.nombre }}</option>
+                }
+              </select>
+            </div>
+          }
 
           <div class="d-grid gap-2">
              <button class="btn btn-sm btn-outline-primary w-100 text-start" (click)="openThemePanel()">

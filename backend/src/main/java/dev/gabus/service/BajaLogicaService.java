@@ -47,7 +47,7 @@ public class BajaLogicaService {
         Usuario profesor = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profesor no encontrado"));
 
-        if (profesor.getRole() == Role.ADMIN) {
+        if (profesor.getRole() != null && profesor.getRole().esAdministrador()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No se puede desactivar a un administrador");
         }
         if (!profesor.isActivo()) {
@@ -81,7 +81,7 @@ public class BajaLogicaService {
         Usuario profesor = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profesor no encontrado"));
 
-        if (profesor.getRole() == Role.ADMIN) {
+        if (profesor.getRole() != null && profesor.getRole().esAdministrador()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No se puede restaurar a un administrador");
         }
         if (profesor.isActivo()) {
@@ -207,7 +207,7 @@ public class BajaLogicaService {
     // ==========================================
 
     private void validarAdmin(Usuario usuario) {
-        if (usuario == null || usuario.getRole() != Role.ADMIN) {
+        if (usuario == null || usuario.getRole() == null || !usuario.getRole().esAdministrador()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Se requieren permisos de administrador");
         }
     }

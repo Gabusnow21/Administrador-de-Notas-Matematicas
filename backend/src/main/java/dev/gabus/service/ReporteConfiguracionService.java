@@ -17,15 +17,16 @@ import org.springframework.web.server.ResponseStatusException;
  * <p>Las plantillas se guardan por ámbito usando claves jerárquicas en
  * {@code reporte_configuracion}:</p>
  * <ul>
- *   <li>{@code REPORTE_BOLETA} → plantilla global de la escuela.</li>
+ *   <li>{@code REPORTE_BOLETA} → plantilla global del sistema.</li>
+ *   <li>{@code REPORTE_BOLETA:escuela:{id}} → plantilla de una escuela.</li>
  *   <li>{@code REPORTE_BOLETA:grado:{id}} → plantilla de un grado.</li>
  *   <li>{@code REPORTE_BOLETA:usuario:{id}} → plantilla de un docente.</li>
  * </ul>
  *
  * <p>La plantilla efectiva se obtiene fusionando las capas de menos a más
- * específica: global → grado → docente. Las capas no se persisten fusionadas,
- * de modo que un cambio global sigue aplicando donde la capa específica no
- * define un valor.</p>
+ * específica: global → escuela → grado → docente. Las capas no se persisten
+ * fusionadas, de modo que un cambio global sigue aplicando donde la capa
+ * específica no define un valor.</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -35,6 +36,7 @@ public class ReporteConfiguracionService {
     public static final String CLAVE_GLOBAL = "REPORTE_BOLETA";
 
     private static final String PREFIJO = "REPORTE_BOLETA:";
+    private static final String PREFIJO_ESCUELA = PREFIJO + "escuela:";
     private static final String PREFIJO_GRADO = PREFIJO + "grado:";
     private static final String PREFIJO_USUARIO = PREFIJO + "usuario:";
 
@@ -52,12 +54,26 @@ public class ReporteConfiguracionService {
         return CLAVE_GLOBAL;
     }
 
+    public String claveEscuela(Long escuelaId) {
+        return PREFIJO_ESCUELA + escuelaId;
+    }
+
     public String claveGrado(Long gradoId) {
         return PREFIJO_GRADO + gradoId;
     }
 
     public String claveUsuario(Long usuarioId) {
         return PREFIJO_USUARIO + usuarioId;
+    }
+
+    /** ¿La clave corresponde a un ámbito por escuela? */
+    public boolean esEscuela(String clave) {
+        return clave != null && clave.startsWith(PREFIJO_ESCUELA);
+    }
+
+    /** Id de la escuela codificado en la clave (null si no aplica). */
+    public Long escuelaIdDeClave(String clave) {
+        return esEscuela(clave) ? Long.parseLong(clave.substring(PREFIJO_ESCUELA.length())) : null;
     }
 
     /** ¿La clave corresponde a un ámbito por grado? */
@@ -135,11 +151,14 @@ public class ReporteConfiguracionService {
     // ------------------------------------------------------------------
 
     /**
-     * Plantilla efectiva: global → grado → docente.
+     * Plantilla efectiva: global → escuela → grado → docente.
      * Las capas nulas o inexistentes se omiten.
      */
-    public ObjectNode resolver(Long gradoId, Long usuarioId) {
+    public ObjectNode resolver(Long escuelaId, Long gradoId, Long usuarioId) {
         ObjectNode resultado = obtener(claveGlobal()).deepCopy();
+        if (escuelaId != null) {
+            fusionar(resultado, obtener(claveEscuela(escuelaId)));
+        }
         if (gradoId != null) {
             fusionar(resultado, obtener(claveGrado(gradoId)));
         }
@@ -147,6 +166,11 @@ public class ReporteConfiguracionService {
             fusionar(resultado, obtener(claveUsuario(usuarioId)));
         }
         return resultado;
+    }
+
+    /** Compatibilidad: resolución sin capa de escuela. */
+    public ObjectNode resolver(Long gradoId, Long usuarioId) {
+        return resolver(null, gradoId, usuarioId);
     }
 
     /**
@@ -158,11 +182,14 @@ public class ReporteConfiguracionService {
         if (clave == null || CLAVE_GLOBAL.equals(clave)) {
             return obtener(CLAVE_GLOBAL);
         }
+        if (esEscuela(clave)) {
+            return resolver(escuelaIdDeClave(clave), null, null);
+        }
         if (esGrado(clave)) {
-            return resolver(gradoIdDeClave(clave), null);
+            return resolver(null, gradoIdDeClave(clave), null);
         }
         if (esUsuario(clave)) {
-            return resolver(null, usuarioIdDeClave(clave));
+            return resolver(null, null, usuarioIdDeClave(clave));
         }
         return obtener(CLAVE_GLOBAL);
     }

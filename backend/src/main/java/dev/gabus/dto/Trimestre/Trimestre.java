@@ -2,17 +2,27 @@ package dev.gabus.dto.Trimestre;
 
 import java.time.LocalDate;
 
+import org.hibernate.annotations.Filter;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import dev.gabus.dto.Escuela.Escuela;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Data
 @Builder
@@ -20,9 +30,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Entity
 @Table(name = "trimestre", uniqueConstraints = {
-    // Evita crear "Trimestre 1" dos veces para el mismo año escolar
-    @UniqueConstraint(columnNames = {"nombre", "anio_escolar"}) 
+    // Un trimestre se repite por escuela, no dentro de la misma escuela.
+    @UniqueConstraint(name = "uk_trimestre_nombre_anio_escuela", columnNames = {"nombre", "anio_escolar", "escuela_id"})
 })
+@Filter(name = "escuelaFilter", condition = "escuela_id = :escuelaId")
 public class Trimestre {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -44,5 +55,13 @@ public class Trimestre {
     @Builder.Default
     @Column(name = "esta_activo", nullable = false)
     private boolean activo = true;
-    
+
+    /** Escuela (tenant). Nullable hasta completar la migración multi-escuela. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "escuela_id")
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Escuela escuela;
+
 }
