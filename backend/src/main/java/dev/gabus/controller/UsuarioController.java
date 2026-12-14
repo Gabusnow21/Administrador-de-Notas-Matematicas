@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import dev.gabus.auth.RegisterRequest;
 import dev.gabus.dto.Administracion.UsuarioDesactivadoDTO;
@@ -95,7 +96,7 @@ public class UsuarioController {
         }
 
         // 2. Si no existe, lo creamos
-        var escuela = escuelaService.escuelaPara(actual);
+        var escuela = resolverEscuela(actual, request.getEscuelaId());
         var user = Usuario.builder()
                 .nombre(request.getNombre())
                 .apellido(request.getApellido())
@@ -109,6 +110,19 @@ public class UsuarioController {
                 .build();
         
         return ResponseEntity.ok(usuarioRepository.save(user));
+    }
+
+    /**
+     * Escuela destino: el SUPER_ADMIN puede elegirla explícitamente; el resto
+     * siempre crea usuarios en su propia escuela (o en el contexto activo).
+     */
+    private dev.gabus.dto.Escuela.Escuela resolverEscuela(Usuario actual, Long escuelaId) {
+        if (actual.getRole() == Role.SUPER_ADMIN && escuelaId != null) {
+            return escuelaService.obtener(escuelaId)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Escuela no encontrada."));
+        }
+        return escuelaService.escuelaPara(actual);
     }
 
     /**
@@ -186,6 +200,18 @@ public class UsuarioController {
             // Actualizar Rol
             if (request.getRole() != null) {
                 usuario.setRole(request.getRole());
+            }
+
+            // El SUPER_ADMIN puede mover al usuario de escuela desde el editor
+            // (null = dejarlo sin escuela).
+            if (actual.getRole() == Role.SUPER_ADMIN) {
+                var escuela = request.getEscuelaId() == null
+                        ? null
+                        : escuelaService.obtener(request.getEscuelaId())
+                                .orElseThrow(() -> new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND, "Escuela no encontrada."));
+                usuario.setEscuela(escuela);
+                usuario.setEscuelaId(escuela != null ? escuela.getId() : null);
             }
 
             // Actualizar Password SOLO si viene texto (no vacío)

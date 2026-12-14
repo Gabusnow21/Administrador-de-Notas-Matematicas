@@ -57,6 +57,16 @@
               <option value="USER">Profesor</option>
               <option value="ADMIN">Administrador</option>
             </select>
+
+            @if (authService.isSuperAdmin()) {
+              <label class="form-label fw-semibold mt-2" for="usuarioEscuela">Escuela</label>
+              <select id="usuarioEscuela" class="form-select" [(ngModel)]="nuevoUsuario.escuelaId" name="escuelaId">
+                <option [ngValue]="null">Sin escuela</option>
+                @for (escuela of escuelas; track escuela.id) {
+                  <option [ngValue]="escuela.id">{{ escuela.nombre }}</option>
+                }
+              </select>
+            }
           </div>
 
           <div class="col-12 col-lg-9 d-flex justify-content-end align-items-end gap-2 mt-4 mt-lg-0">
@@ -114,6 +124,9 @@
                 <span class="badge bg-danger">ADMINISTRADOR</span>
               } @else {
                 <span class="badge bg-info text-dark">PROFESOR</span>
+              }
+              @if (authService.isSuperAdmin()) {
+                <div class="small text-muted mt-1">{{ nombreEscuela(u) }}</div>
               }
             </div>
 
