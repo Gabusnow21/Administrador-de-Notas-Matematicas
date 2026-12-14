@@ -206,6 +206,11 @@ export class AuthService {
     return role === 'ADMIN';
   }
 
+  /** Administra todas las escuelas (multi-tenant). */
+  isSuperAdmin(): boolean {
+    return this.getRole() === 'SUPER_ADMIN';
+  }
+
   isTeacher(): boolean {
     const role = this.getRole();
     return role === 'USER';

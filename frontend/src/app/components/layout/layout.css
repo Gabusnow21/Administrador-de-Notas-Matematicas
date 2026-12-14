@@ -34,6 +34,20 @@
   letter-spacing: 0.02em;
 }
 
+/* Selector de escuela activa (SUPER_ADMIN) */
+.school-selector {
+  max-width: 15rem;
+  min-height: 2.5rem;
+  background-color: var(--navbar-bg, #1e3c72);
+  color: var(--navbar-fg, #ffffff);
+  border-color: color-mix(in srgb, var(--navbar-fg, #ffffff) 30%, transparent);
+}
+
+.school-selector:focus {
+  border-color: var(--navbar-fg, #ffffff);
+  box-shadow: none;
+}
+
 @media (max-width: 767.98px) {
   .navbar-brand {
     max-width: 52vw;

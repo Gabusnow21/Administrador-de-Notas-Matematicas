@@ -50,7 +50,7 @@ public class ActividadController {
     }
 
     private boolean canAccessMateria(Usuario user, Materia materia) {
-        if (user.getRole() == Role.ADMIN) return true;
+        if (user.getRole() != null && user.getRole().esAdministrador()) return true;
         if (materia.getProfesor() == null) return false;
         return materia.getProfesor().getId().equals(user.getId());
     }
@@ -209,7 +209,7 @@ public class ActividadController {
         Usuario user = getCurrentUser();
         List<Actividad> allActivities = actividadRepository.findAll();
         
-        if (user.getRole() == Role.ADMIN) {
+        if (user.getRole() != null && user.getRole().esAdministrador()) {
              return ResponseEntity.ok(allActivities);
         } else {
              List<Actividad> filtered = allActivities.stream()

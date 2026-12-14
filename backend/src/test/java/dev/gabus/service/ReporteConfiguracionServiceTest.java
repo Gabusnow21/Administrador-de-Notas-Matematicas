@@ -50,8 +50,13 @@ class ReporteConfiguracionServiceTest {
     @Test
     void construyeClavesPorAmbito() {
         assertThat(service.claveGlobal()).isEqualTo("REPORTE_BOLETA");
+        assertThat(service.claveEscuela(2L)).isEqualTo("REPORTE_BOLETA:escuela:2");
         assertThat(service.claveGrado(3L)).isEqualTo("REPORTE_BOLETA:grado:3");
         assertThat(service.claveUsuario(9L)).isEqualTo("REPORTE_BOLETA:usuario:9");
+
+        assertThat(service.esEscuela(service.claveEscuela(2L))).isTrue();
+        assertThat(service.esEscuela(service.claveGrado(3L))).isFalse();
+        assertThat(service.escuelaIdDeClave(service.claveEscuela(2L))).isEqualTo(2L);
 
         assertThat(service.esGrado(service.claveGrado(3L))).isTrue();
         assertThat(service.esGrado(service.claveUsuario(9L))).isFalse();
@@ -65,6 +70,37 @@ class ReporteConfiguracionServiceTest {
     // ------------------------------------------------------------------
     // Resolución por capas
     // ------------------------------------------------------------------
+
+    @Test
+    void resuelveGlobalEscuelaGradoDocenteEnOrden() {
+        guardarEnRepo("REPORTE_BOLETA",
+                "{\"encabezado\":{\"codigo\":\"G\",\"titulo\":\"Global\"},"
+                        + "\"estilos\":{\"tamanoFuente\":12},\"materias\":{\"decimales\":2}}");
+        guardarEnRepo("REPORTE_BOLETA:escuela:2",
+                "{\"encabezado\":{\"codigo\":\"E2\"},\"materias\":{\"decimales\":1}}");
+        guardarEnRepo("REPORTE_BOLETA:grado:1",
+                "{\"encabezado\":{\"codigo\":\"G1\"}}");
+        guardarEnRepo("REPORTE_BOLETA:usuario:7",
+                "{\"encabezado\":{\"titulo\":\"Docente\"}}");
+
+        ObjectNode resultado = service.resolver(2L, 1L, 7L);
+
+        assertThat(resultado.at("/encabezado/codigo").asText()).isEqualTo("G1");
+        assertThat(resultado.at("/encabezado/titulo").asText()).isEqualTo("Docente");
+        assertThat(resultado.at("/estilos/tamanoFuente").asInt()).isEqualTo(12);
+        assertThat(resultado.at("/materias/decimales").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void resolverAmbitoDeEscuelaIncluyeLaGlobal() {
+        guardarEnRepo("REPORTE_BOLETA", "{\"encabezado\":{\"codigo\":\"G\"}}");
+        guardarEnRepo("REPORTE_BOLETA:escuela:2", "{\"encabezado\":{\"titulo\":\"Escuela\"}}");
+
+        ObjectNode resultado = service.resolverAmbito(service.claveEscuela(2L));
+
+        assertThat(resultado.at("/encabezado/codigo").asText()).isEqualTo("G");
+        assertThat(resultado.at("/encabezado/titulo").asText()).isEqualTo("Escuela");
+    }
 
     @Test
     void resuelveGlobalGradoDocenteEnOrden() {

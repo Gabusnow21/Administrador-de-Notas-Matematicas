@@ -21,6 +21,7 @@ export const REPORTE_RESUELTOS_STORAGE = 'reporteResueltos.v1';
 export interface CapasResueltas {
   actualizadoEn: number;
   global?: unknown;
+  escuela?: unknown;
   usuario?: unknown;
   grados?: Record<string, unknown>;
 }
@@ -354,8 +355,12 @@ export function validarConfig(config: ReporteConfig): string[] {
 // Ámbitos de plantilla
 // =============================================================================
 
-/** Ámbito de una plantilla: global, grado:{id} o usuario:{id}. */
-export type AmbitoReporte = 'global' | `grado:${number}` | `usuario:${number}`;
+/** Ámbito de una plantilla: global, escuela:{id}, grado:{id} o usuario:{id}. */
+export type AmbitoReporte =
+  | 'global'
+  | `escuela:${number}`
+  | `grado:${number}`
+  | `usuario:${number}`;
 
 export const AMBITO_GLOBAL: AmbitoReporte = 'global';
 
@@ -498,6 +503,7 @@ export class ReporteConfigService {
       this.escribirResueltos({
         actualizadoEn: capas.actualizadoEn ?? Date.now(),
         global: capas.global,
+        escuela: capas.escuela,
         usuario: capas.usuario,
         grados: capas.grados ?? {},
       });
@@ -516,6 +522,10 @@ export class ReporteConfigService {
     let resultado = capas?.global
       ? fusionarConfig(CONFIGURACION_REPORTE_POR_DEFECTO, capas.global)
       : this.getSnapshot(AMBITO_GLOBAL);
+
+    if (capas?.escuela) {
+      resultado = fusionarConfig(resultado, capas.escuela);
+    }
 
     const capaGrado = gradoId !== undefined ? capas?.grados?.[String(gradoId)] : undefined;
     if (capaGrado) {
