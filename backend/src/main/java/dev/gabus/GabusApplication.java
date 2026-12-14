@@ -3,6 +3,7 @@ package dev.gabus;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.annotation.Order;
@@ -31,6 +32,19 @@ public class GabusApplication {
         mapper.configure(SerializationFeature.FAIL_ON_EMPTY_BEANS, false);
         return mapper;
     }
+
+	/**
+	 * Repara migraciones fallidas (por ejemplo, un V1 que falló en el VPS)
+	 * antes de reintentar. Evita tener que borrar a mano la fila fallida de
+	 * flyway_schema_history en cada despliegue.
+	 */
+	@Bean
+	public FlywayMigrationStrategy flywayMigrationStrategy() {
+		return flyway -> {
+			flyway.repair();
+			flyway.migrate();
+		};
+	}
 
 	@Bean
 	@Order(1) // Antes del backfill de escuela (EscuelaBackfillRunner @Order(2))
