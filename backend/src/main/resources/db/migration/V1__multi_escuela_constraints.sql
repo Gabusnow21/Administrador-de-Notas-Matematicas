@@ -11,6 +11,9 @@ BEGIN
         RETURN;
     END IF;
 
+    -- La columna puede no existir si la BD nunca arrancó con la etapa 1.
+    ALTER TABLE _usuario ADD COLUMN IF NOT EXISTS escuela_id BIGINT;
+
     FOR c IN
         SELECT conname
         FROM pg_constraint
@@ -32,6 +35,8 @@ BEGIN
     IF to_regclass('grado') IS NULL THEN
         RETURN;
     END IF;
+
+    ALTER TABLE grado ADD COLUMN IF NOT EXISTS escuela_id BIGINT;
 
     FOR c IN
         SELECT conname
@@ -72,6 +77,8 @@ BEGIN
         RETURN;
     END IF;
 
+    ALTER TABLE trimestre ADD COLUMN IF NOT EXISTS escuela_id BIGINT;
+
     FOR c IN
         SELECT conname
         FROM pg_constraint
@@ -100,6 +107,15 @@ BEGIN
         ALTER TABLE trimestre
             ADD CONSTRAINT uk_trimestre_nombre_anio_escuela
             UNIQUE (nombre, anio_escolar, escuela_id);
+    END IF;
+END $$;
+
+-- 4. estudiante: la columna de escuela debe existir antes de que Hibernate
+--    aplique sus relaciones/FK (no cambia su unique de NIE global).
+DO $$
+BEGIN
+    IF to_regclass('estudiante') IS NOT NULL THEN
+        ALTER TABLE estudiante ADD COLUMN IF NOT EXISTS escuela_id BIGINT;
     END IF;
 END $$;
 
