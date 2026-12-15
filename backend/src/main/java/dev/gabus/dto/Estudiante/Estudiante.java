@@ -65,8 +65,8 @@ public class Estudiante {
     private Grado grado;
 
     /** Escuela (tenant). Nullable hasta completar la migración multi-escuela. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "escuela_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "escuela_id", nullable = false)
     @JsonIgnore
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
