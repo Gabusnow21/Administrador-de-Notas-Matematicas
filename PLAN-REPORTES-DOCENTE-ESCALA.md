@@ -61,9 +61,11 @@ sus grados). Sin conexión, la boleta resuelve global → grado → docente con 
   resuelve la plantilla con la capa de escuela y la boleta filtra los
   trimestres de esa escuela. El filtro se validó en el VPS y quedó encendido
   por defecto; `TENANT_FILTER_ENABLED=false` permite volver al modo clásico.
-- **Pendiente de decisión:** `estudiante.codigo_progreso` se mantiene único
-  global (NIE nacional); `escuela_id NOT NULL` se evaluará tras validar la
-  migración en producción. Ver secciones siguientes.
+- **Integridad (completada):** `escuela_id NOT NULL` en `_usuario`, `grado`,
+  `estudiante` y `trimestre` mediante Flyway V2 con backfill defensivo;
+  `codigo_progreso` se mantiene único global (NIE nacional). El cambio de
+  escuela sin conexión queda bloqueado en la UI para no mezclar cachés
+  offline.
 
 ---
 

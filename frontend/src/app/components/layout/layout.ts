@@ -8,6 +8,7 @@ import { AuthService } from '../../services/auth';
 import { SyncService } from '../../services/sync';
 import { Escuela, EscuelaService } from '../../services/escuela';
 import { SchoolContextService } from '../../services/school-context';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-layout',
@@ -21,6 +22,7 @@ export class LayoutComponent implements OnInit {
   public syncService = inject(SyncService);
   public schoolContext = inject(SchoolContextService);
   private escuelaService = inject(EscuelaService);
+  private toast = inject(ToastService);
   isDropdownOpen = false;
   readonly isThemePanelOpen = signal(false);
 
@@ -39,6 +41,17 @@ export class LayoutComponent implements OnInit {
   /** Cambia la escuela activa del SUPER_ADMIN y recarga para refrescar datos. */
   cambiarEscuela(valor: number | string | null): void {
     const id = valor === null || valor === '' ? null : Number(valor);
+    const actual = this.schoolContext.escuelaId();
+    if (id === actual) return;
+
+    // Cambiar de escuela sin conexion dejaria la cache local de la escuela
+    // anterior como fuente de datos; se exige conexion para refrescar.
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      this.escuelaSeleccionada = actual;
+      this.toast.warning('Necesitas conexión para cambiar de escuela.');
+      return;
+    }
+
     this.schoolContext.set(id);
     if (typeof window !== 'undefined') {
       window.location.reload();
