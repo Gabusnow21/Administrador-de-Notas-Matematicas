@@ -26,6 +26,8 @@ export class GestionUsuarios implements OnInit {
 
   escuelas: Escuela[] = [];
   usuarios: Usuario[] = [];
+  /** Filtro por escuela del listado (solo SUPER_ADMIN). */
+  filtroEscuelaId: number | null = null;
   usuariosInactivos: UsuarioDesactivado[] = [];
   loading: boolean = true;
   cargandoInactivos: boolean = false;
@@ -58,6 +60,13 @@ export class GestionUsuarios implements OnInit {
   nombreEscuela(usuario: Usuario): string {
     if (!usuario.escuelaId) return 'Sin escuela';
     return this.escuelas.find((e) => e.id === usuario.escuelaId)?.nombre ?? `Escuela #${usuario.escuelaId}`;
+  }
+
+  get usuariosVisibles(): Usuario[] {
+    if (!this.authService.isSuperAdmin() || this.filtroEscuelaId === null) {
+      return this.usuarios;
+    }
+    return this.usuarios.filter((u) => u.escuelaId === this.filtroEscuelaId);
   }
 
   cargarUsuarios() {
