@@ -84,16 +84,40 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
-      - name: Cypress (specs sin backend real)
-        uses: cypress-io/github-action@v6
-        with:
-          working-directory: frontend
-          install: false
-          start: pnpm start --port 4200 --host 127.0.0.1
-          wait-on: 'http://127.0.0.1:4200'
-          spec: |
-            e2e/specs/theme.cy.ts
-            e2e/specs/responsive.cy.ts
-            e2e/specs/accessibility.cy.ts
-            e2e/specs/navigation.cy.ts
-            e2e/specs/escuelas.cy.ts
+      - name: Instalar binario de Cypress
+        working-directory: frontend
+        run: pnpm exec cypress install
+
+      - name: Levantar Angular y ejecutar E2E
+        working-directory: frontend
+        env:
+          CI: 'true'
+          NG_CLI_ANALYTICS: 'false'
+        run: |
+          set -e
+          pnpm exec ng serve --port 4200 --host 127.0.0.1 > /tmp/ng-serve.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          READY=0
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:4200 >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              echo "El servidor Angular termino antes de levantar:"
+              cat /tmp/ng-serve.log
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            echo "El servidor Angular no respondio en 180s:"
+            cat /tmp/ng-serve.log
+            exit 1
+          fi
+
+          xvfb-run -a pnpm exec cypress run \
+            --spec "e2e/specs/theme.cy.ts,e2e/specs/responsive.cy.ts,e2e/specs/accessibility.cy.ts,e2e/specs/navigation.cy.ts,e2e/specs/escuelas.cy.ts"
