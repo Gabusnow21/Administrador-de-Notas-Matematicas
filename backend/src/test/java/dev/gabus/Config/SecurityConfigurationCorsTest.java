@@ -25,6 +25,8 @@ class SecurityConfigurationCorsTest {
                 "tauri://localhost",
                 "https://tauri.localhost",
                 "http://tauri.localhost");
+        // Auth por JWT en cabecera, sin cookies: no se permiten credenciales.
+        assertThat(cors.getAllowCredentials()).isFalse();
     }
 
     private RateLimitFilter mockRateLimitFilter() {

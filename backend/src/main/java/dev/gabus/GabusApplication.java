@@ -1,5 +1,8 @@
 package dev.gabus;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -21,6 +24,8 @@ import dev.gabus.service.EscuelaService;
 @SpringBootApplication
 @EnableScheduling
 public class GabusApplication {
+
+	private static final Logger log = LoggerFactory.getLogger(GabusApplication.class);
 
 	public static void main(String[] args) {
 		SpringApplication.run(GabusApplication.class, args);
@@ -46,14 +51,31 @@ public class GabusApplication {
 		};
 	}
 
+	/**
+	 * Crea el usuario administrador inicial SOLO si se configura por entorno
+	 * ({@code ADMIN_EMAIL} y {@code ADMIN_PASSWORD}, ver
+	 * {@code app.bootstrap-admin.*} en application.properties). Sin esas
+	 * variables no se crea ninguna cuenta: en despliegues nuevos el primer
+	 * acceso debe provisionarse de forma controlada por el operador.
+	 * Nunca se registran credenciales en logs.
+	 */
 	@Bean
 	@Order(1) // Antes del backfill de escuela (EscuelaBackfillRunner @Order(2))
 	public CommandLineRunner initAdmin(
 			UsuarioRepository usuarioRepository,
 			PasswordEncoder passwordEncoder,
-			EscuelaService escuelaService) {
+			EscuelaService escuelaService,
+			@Value("${app.bootstrap-admin.email:}") String emailAdmin,
+			@Value("${app.bootstrap-admin.password:}") String passwordAdmin) {
 		return args -> {
-			String emailAdmin = "admin@ejemplo.com";
+			if (emailAdmin == null || emailAdmin.isBlank()) {
+				log.info("Bootstrap de admin omitido: ADMIN_EMAIL no configurado.");
+				return;
+			}
+			if (passwordAdmin == null || passwordAdmin.isBlank()) {
+				log.warn("Bootstrap de admin omitido: ADMIN_EMAIL configurado pero ADMIN_PASSWORD vacío.");
+				return;
+			}
 			if (usuarioRepository.findByUsername(emailAdmin).isEmpty()) {
 				// Se resuelve la escuela aquí para que el admin quede asignado
 				// aunque el runner de backfill se ejecute en otro orden.
@@ -62,12 +84,12 @@ public class GabusApplication {
 						.nombre("Admin")
 						.apellido("Sistema")
 						.username(emailAdmin)
-						.password(passwordEncoder.encode("1234"))
+						.password(passwordEncoder.encode(passwordAdmin))
 						.role(Role.ADMIN)
 						.escuela(escuela)
 						.build();
 				usuarioRepository.save(admin);
-				System.out.println("Usuario ADMIN creado por defecto: " + emailAdmin);
+				log.info("Usuario ADMIN inicial creado desde variables de entorno.");
 			}
 		};
 	}
