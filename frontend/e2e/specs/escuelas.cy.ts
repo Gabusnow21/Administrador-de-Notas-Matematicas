@@ -104,6 +104,16 @@ describe('Multi-escuela', () => {
     cy.contains('.user-role', 'Colegio B').should('be.visible');
   });
 
+  it('el SUPER_ADMIN filtra usuarios por escuela', () => {
+    entrarComo('SUPER_ADMIN');
+    cy.visit('/configuracion/usuarios');
+
+    cy.get('#filtroEscuelaUsuarios').select('Colegio B');
+
+    cy.contains('.user-row', 'adminb@test.local').should('be.visible');
+    cy.contains('.user-row', 'admina@test.local').should('not.exist');
+  });
+
   it('el ADMIN trabaja por defecto en la plantilla de su escuela', () => {
     entrarComo('ADMIN');
     cy.visit('/configuracion/reportes');
