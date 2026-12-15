@@ -89,7 +89,9 @@ public class SecurityConfiguration {
     
     configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
     configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers"));
-    configuration.setAllowCredentials(true);
+    // La auth es JWT por cabecera Authorization (sin cookies): no se exponen
+    // credenciales a otros orígenes.
+    configuration.setAllowCredentials(false);
 
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", configuration);

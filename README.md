@@ -235,13 +235,14 @@ Backend: `SecurityFilterChain` protege endpoints críticos.
 
 Frontend: `Guards` y decodificación de token (`jwt-decode`) para proteger rutas y adaptar el menú de navegación.
 
-CORS: Configurado para permitir verbos GET, POST, PUT, DELETE, OPTIONS desde el cliente Angular.
+CORS: Configurado para permitir verbos GET, POST, PUT, DELETE, OPTIONS desde el cliente Angular, sin credenciales (la auth va en la cabecera `Authorization`).
 
-Cuenta para admin:
-       * nombre: "Admin"
-       * apellido: "Sistema"
-       * username: "admin@ejemplo.com"
-       * password: "1234" (codificada)
+JWT: la clave se lee siempre de `JWT_SECRET` (entorno); no hay claves hardcodeadas en el repo. La app de escritorio (Tauri) aplica una CSP que limita scripts/estilos/conexiones a los orígenes del propio sistema ([`SEGURIDAD.md`](SEGURIDAD.md)).
+
+**Admin inicial:** no hay cuenta por defecto. En un despliegue nuevo, define
+`ADMIN_EMAIL` y `ADMIN_PASSWORD` en tu `.env` (nunca en el repo) y el backend
+creará ese único usuario `ADMIN` al arrancar; luego puedes vaciar ambas
+variables. Detalle y resto de reglas de seguridad: ver [`SEGURIDAD.md`](SEGURIDAD.md).
 
 ---
 
@@ -259,7 +260,7 @@ El desarrollo continúa hacia la independencia de conexión y uso de escritorio.
 **Pasos para aplicar:**
 1. Reiniciar el backend para que cargue la nueva clave
 2. Limpiar el localStorage del navegador si había tokens previos
-3. Loguearse de nuevo con `admin@ejemplo.com` / `1234`
+3. Loguearse de nuevo con las credenciales provisionadas por entorno (ver arriba)
 
 ---
 

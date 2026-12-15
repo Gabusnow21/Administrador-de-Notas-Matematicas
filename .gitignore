@@ -2,6 +2,9 @@
 .env
 .env.*
 !.env.example
+# Scripts locales que exportan secretos (nunca versionar)
+setup_env.sh
+**/setup_env.sh
 
 # Dependencies
 node_modules/

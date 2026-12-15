@@ -38,6 +38,9 @@ jobs:
         working-directory: backend
         env:
           SPRING_PROFILES_ACTIVE: dev
+          # Clave JWT desechable SOLO para CI (no es un secreto real):
+          # el perfil dev ya no trae ninguna clave hardcodeada.
+          JWT_SECRET: "Y2ktdGVzdC1vbmx5LW5vdC1hLXJlYWwtc2VjcmV0LWZvci10ZXN0cy1vbmx5LTAxMjM0NTY3ODk="
         run: ./mvnw -B test
 
   frontend:
