@@ -175,6 +175,53 @@ Notas:
 - El dashboard de Traefik no se expone; no hay puerto 8080 publicado.
 - En el perfil `prod` el backend no imprime SQL ni logs DEBUG de seguridad/web.
 
+## App de escritorio (Tauri)
+
+El mismo frontend Angular se empaqueta con [Tauri 2](https://v2.tauri.app/)
+(config en `frontend/src-tauri/`, plan completo en `PLAN-TAURI-DESKTOP.md`).
+En desktop las rutas usan hash (`#/dashboard`); en web se conserva la ruta
+normal. El build de producción apunta a `https://gestor.edumathsv.work/api`;
+el modo dev desktop (`desktop-dev`) apunta al backend local en `localhost:8081`.
+
+### Prerrequisitos
+
+```bash
+# Rust vía rustup (Tauri 2.13 requiere rustc >= 1.92)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env"
+
+# Dependencias de sistema (Debian/Ubuntu)
+sudo apt update
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
+  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config
+```
+
+### Comandos
+
+```bash
+cd frontend
+pnpm install
+pnpm tauri:doctor     # diagnóstico de prerrequisitos (Rust, WebKitGTK, mingw/NSIS)
+pnpm tauri info       # info del entorno Tauri
+pnpm tauri:dev        # desarrollo: levanta Angular (desktop-dev) + ventana Tauri
+pnpm tauri:build:linux  # AppImage + .deb
+pnpm tauri:build:win    # instalador Windows NSIS (en Windows nativo usa MSVC;
+                        # desde Linux, cross-compile GNU con mingw: sudo apt install gcc-mingw-w64-x86-64 nsis)
+```
+
+Artefactos: `frontend/src-tauri/target/<target>/release/bundle/`.
+
+### Troubleshooting
+
+- **`failed to run 'cargo metadata' ... No such file or directory`**: Rust está
+  instalado pero `~/.cargo/bin` no está en el `PATH` del proceso (pnpm ejecuta
+  los scripts con `sh -c`, que no lee `~/.bashrc`). Solución:
+  `source "$HOME/.cargo/env"` en la misma terminal, o abrir una terminal nueva.
+  Los scripts `build-linux.sh`/`build-windows.sh` lo detectan y lo corrigen solos.
+- **rustc muy viejo (< 1.92)**: `rustup update stable`.
+- **Falta `makensis`** al compilar Windows: `sudo apt install nsis`.
+- La primera compilación tarda varios minutos (compila las crates de Tauri).
+
 ## Seguridad
 El sistema implementa una estrategia de seguridad robusta:
 
@@ -201,7 +248,7 @@ Cuenta para admin:
 ## Roadmap
 El desarrollo continúa hacia la independencia de conexión y uso de escritorio.
 
-[ ] Empaquetado Desktop: Integración con Electron.js para generar ejecutable .exe.
+[x] Empaquetado Desktop: Integración con Tauri 2 para generar ejecutable .exe/AppImage (ver sección "App de escritorio").
 
 [ ] Base de Datos Local: Implementación de SQLite para almacenamiento local.
 

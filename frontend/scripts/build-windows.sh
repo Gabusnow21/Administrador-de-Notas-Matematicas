@@ -9,13 +9,17 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=preflight.sh
+source "$SCRIPT_DIR/preflight.sh"
+
 fail() {
   echo "ERROR: $*" >&2
   exit 1
 }
 
 command -v pnpm >/dev/null 2>&1 || fail "pnpm no esta instalado."
-command -v cargo >/dev/null 2>&1 || fail "Cargo no esta instalado. Instala Rust: https://rustup.rs"
+edumath_require_rust || fail "Rust no cumple los requisitos (ver arriba). Diagnostico: pnpm tauri:doctor"
 
 OS_NAME="$(uname -s)"
 case "$OS_NAME" in

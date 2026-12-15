@@ -7,6 +7,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=preflight.sh
+source "$SCRIPT_DIR/preflight.sh"
+
 TARGET="${TAURI_TARGET:-x86_64-unknown-linux-gnu}"
 
 fail() {
@@ -15,8 +19,7 @@ fail() {
 }
 
 command -v pnpm >/dev/null 2>&1 || fail "pnpm no esta instalado."
-command -v cargo >/dev/null 2>&1 || fail "Cargo no esta instalado. Instala Rust: https://rustup.rs"
-command -v rustc >/dev/null 2>&1 || fail "rustc no esta instalado. Instala Rust: https://rustup.rs"
+edumath_require_rust || fail "Rust no cumple los requisitos (ver arriba). Diagnostico: pnpm tauri:doctor"
 
 if command -v pkg-config >/dev/null 2>&1; then
   pkg-config --exists webkit2gtk-4.1 || fail "Falta webkit2gtk-4.1. En Debian/Ubuntu: sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev"
