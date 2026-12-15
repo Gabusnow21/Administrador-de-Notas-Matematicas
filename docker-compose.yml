@@ -26,8 +26,9 @@ services:
       SPRING_DATASOURCE_USERNAME: ${DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
-      # Aislamiento de datos por escuela (multi-tenant). false = vista clasica.
-      TENANT_FILTER_ENABLED: ${TENANT_FILTER_ENABLED:-false}
+      # Aislamiento de datos por escuela (multi-tenant). true por defecto;
+      # usar false solo para volver temporalmente a la vista clasica.
+      TENANT_FILTER_ENABLED: ${TENANT_FILTER_ENABLED:-true}
     networks:
       - gestor_network
       - proxy-network
