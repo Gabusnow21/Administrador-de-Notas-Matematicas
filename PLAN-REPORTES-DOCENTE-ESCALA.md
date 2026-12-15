@@ -42,11 +42,11 @@ sus grados). Sin conexión, la boleta resuelve global → grado → docente con 
 - **Etapa 2 completada** (`feature/multi-escuela-modelo`): filtro Hibernate
   `escuelaFilter` en `_usuario`, `grado`, `estudiante` y `trimestre`, activado
   por `TenantInterceptor` con la escuela del usuario autenticado. Flag
-  `app.tenant.enabled` / `TENANT_FILTER_ENABLED` **apagado por defecto**;
-  `SUPER_ADMIN` exento y flujo público sin filtrar (pendiente de resolver por
-  NIE). Verificado en Postgres: con el flag encendido solo se listan y leen
-  filas de la escuela propia (404 en `findById` ajeno); con el flag apagado se
-  mantiene el comportamiento anterior.
+  `app.tenant.enabled` / `TENANT_FILTER_ENABLED` (hoy **encendido por
+  defecto**; la variable permite desactivarlo temporalmente). `SUPER_ADMIN`
+  exento y flujo público resuelto por NIE. Verificado en Postgres: con el
+  filtro activo solo se listan y leen filas de la escuela propia (404 en
+  `findById` ajeno).
 - **Etapa 3 completada** (`feature/multi-escuela-modelo`): jerarquía de
   plantillas `global → escuela:{id} → grado → docente`; API CRUD
   `/api/escuelas` (solo SUPER_ADMIN) y `/api/escuelas/mia`; rol
@@ -59,8 +59,8 @@ sus grados). Sin conexión, la boleta resuelve global → grado → docente con 
   baseline (V1) migra el CHECK de roles y los unique compuestos
   (`grado`, `trimestre`); el flujo público `NIE → estudiante → escuela`
   resuelve la plantilla con la capa de escuela y la boleta filtra los
-  trimestres de esa escuela. El flag `TENANT_FILTER_ENABLED` sigue
-  apagado por defecto hasta validar en `ProductionTest`.
+  trimestres de esa escuela. El filtro se validó en el VPS y quedó encendido
+  por defecto; `TENANT_FILTER_ENABLED=false` permite volver al modo clásico.
 - **Pendiente de decisión:** `estudiante.codigo_progreso` se mantiene único
   global (NIE nacional); `escuela_id NOT NULL` se evaluará tras validar la
   migración en producción. Ver secciones siguientes.
