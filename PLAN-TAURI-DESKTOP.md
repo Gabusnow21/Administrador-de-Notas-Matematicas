@@ -10,9 +10,17 @@ Integrar **Tauri 2.x** en el proyecto Angular 21 existente para generar ejecutab
 — dependencias, scaffold, environments `desktop`/`desktop-dev`, scripts de
 build, bundles por plataforma, iconos desde `Edumath-login.png` y CORS. La
 ruta usa hash solo cuando se detecta Tauri o el environment desktop, para
-no afectar la web/SSR. Pendiente en esta máquina: instalar Rust +
-WebKitGTK 4.1 para ejecutar `pnpm tauri dev/build`; el cross-compile
-Windows desde Linux usa target GNU (mingw + NSIS), no MSVC.
+no afectar la web/SSR. El cross-compile Windows desde Linux usa target GNU
+(mingw + NSIS), no MSVC.
+
+**Validado**: build Linux (AppImage/deb) compilado y ejecutado correctamente
+por el usuario en su máquina (Rust 1.100 vía rustup + WebKitGTK 4.1). El
+environment desktop de desarrollo apunta al backend local
+(`http://localhost:8081/api`, `environment.desktop.ts`); el de producción
+(`environment.desktop.prod.ts`) apunta a `https://gestor.edumathsv.work/api`.
+Los scripts de build usan `frontend/scripts/preflight.sh` (arregla el PATH de
+Cargo y verifica rustc >= 1.92) y hay diagnóstico con `pnpm tauri:doctor`.
+Pendiente: probar el instalador Windows NSIS en una máquina Windows.
 
 ---
 
