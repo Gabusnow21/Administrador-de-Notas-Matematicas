@@ -63,8 +63,8 @@ public class Usuario implements UserDetails {
      * Escuela (tenant) del usuario. Nullable durante la migración: el backfill
      * asigna la escuela por defecto a los registros existentes.
      */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "escuela_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "escuela_id", nullable = false)
     @JsonIgnore
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
@@ -75,7 +75,7 @@ public class Usuario implements UserDetails {
      * del usuario autenticado sin forzar la carga de la relación LAZY (el
      * principal de Spring Security queda detached al terminar el filtro JWT).
      */
-    @Column(name = "escuela_id", insertable = false, updatable = false)
+    @Column(name = "escuela_id", insertable = false, updatable = false, nullable = false)
     private Long escuelaId;
 
     // --- Borrado lógico ---
