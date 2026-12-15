@@ -79,6 +79,42 @@
                   "with": "src/app/environments/environment.local.ts"
                 }
               ]
+            },
+            "desktop": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "2MB",
+                  "maximumError": "4MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "6kB",
+                  "maximumError": "10kB"
+                }
+              ],
+              "optimization": true,
+              "extractLicenses": true,
+              "sourceMap": false,
+              "namedChunks": false,
+              "fileReplacements": [
+                {
+                  "replace": "src/app/environments/environment.ts",
+                  "with": "src/app/environments/environment.desktop.prod.ts"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "desktop-dev": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/app/environments/environment.ts",
+                  "with": "src/app/environments/environment.desktop.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -94,6 +130,12 @@
             },
             "local": {
               "buildTarget": "frontend:build:local"
+            },
+            "desktop": {
+              "buildTarget": "frontend:build:desktop"
+            },
+            "desktop-dev": {
+              "buildTarget": "frontend:build:desktop-dev"
             }
           },
           "defaultConfiguration": "development"
