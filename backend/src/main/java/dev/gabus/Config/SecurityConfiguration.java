@@ -80,7 +80,11 @@ public class SecurityConfiguration {
     configuration.setAllowedOriginPatterns(List.of(
         "https://gestor.edumathsv.work",
         "http://localhost:4200",
-        "http://localhost:4201"
+        "http://localhost:4201",
+        // WebView de la app desktop (Tauri 2): Linux/macOS y Windows.
+        "tauri://localhost",
+        "https://tauri.localhost",
+        "http://tauri.localhost"
     ));
     
     configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));

@@ -1,6 +1,7 @@
 export const environment = {
     production: true,
     apiUrl: '/api', // Usamos ruta relativa para que Nginx haga el proxy
+    isDesktop: false,
     //auth: {
       //domain: 'YOUR_AUTH0_DOMAIN', // Reemplaza con tu Dominio de Auth0
       //clientId: 'YOUR_AUTH0_CLIENT_ID', // Reemplaza con tu Client ID de Auth0
