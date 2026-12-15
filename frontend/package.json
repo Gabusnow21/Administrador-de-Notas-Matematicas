@@ -16,7 +16,8 @@
     "tauri:build": "tauri build",
     "tauri:build:linux": "bash scripts/build-linux.sh",
     "tauri:build:win": "bash scripts/build-windows.sh",
-    "tauri:info": "tauri info"
+    "tauri:info": "tauri info",
+    "tauri:doctor": "bash scripts/doctor.sh"
   },
   "prettier": {
     "printWidth": 100,
