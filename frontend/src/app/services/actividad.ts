@@ -128,7 +128,11 @@ export class ActividadService {
   // ==========================================
   // 2. CREAR (Con Fallback y Fechas)
   // ==========================================
-  crear(actividad: any): Observable<Actividad> {
+  crear(actividad: any, fromSync = false): Observable<Actividad> {
+    // 🛑 SI VIENE DE SYNC, RETORNA EL HTTP PURO (Sin escrituras locales duplicadas)
+    if (fromSync) {
+      return this.http.post<Actividad>(this.apiUrl, actividad);
+    }
     const guardarLocal = () => {
       console.log('🔌 Guardando actividad offline...');
       
@@ -176,7 +180,10 @@ export class ActividadService {
   // ==========================================
   // 3. ACTUALIZAR (Con Fallback)
   // ==========================================
-  actualizar(actividad: any): Observable<Actividad> {
+  actualizar(actividad: any, fromSync = false): Observable<Actividad> {
+    if (fromSync) {
+      return this.http.put<Actividad>(this.apiUrl, actividad);
+    }
     const actualizarLocal = async () => {
         console.log('🔌 Actualizando offline...', actividad);
         
@@ -223,7 +230,10 @@ export class ActividadService {
   // ==========================================
   // 4. BORRAR (Con Retorno Void Corregido)
   // ==========================================
-  borrar(actividad: Actividad): Observable<void> {
+  borrar(actividad: Actividad, fromSync = false): Observable<void> {
+    if (fromSync) {
+      return this.http.delete<void>(`${this.apiUrl}/${actividad.id}`);
+    }
     const borrarLocal = async () => {
         const registro = await this.buscarRegistroLocal(actividad);
         if (registro) {

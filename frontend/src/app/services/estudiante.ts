@@ -104,7 +104,11 @@ export class EstudianteService {
     return this.http.patch<Estudiante>(`${this.apiUrl}/${id}/restaurar`, {});
   }
 
-  createEstudiante(estudiante: any): Observable<Estudiante> {
+  createEstudiante(estudiante: any, fromSync = false): Observable<Estudiante> {
+    // 🛑 SI VIENE DE SYNC, RETORNA EL HTTP PURO (Sin escrituras locales duplicadas)
+    if (fromSync) {
+      return this.http.post<Estudiante>(this.apiUrl, estudiante);
+    }
         const guardarLocalmente = () => {
       console.log('🔌 [EstudianteService] Servidor no responde. Guardando Offline.');
       
@@ -166,7 +170,10 @@ export class EstudianteService {
     );
   }
 
-  updateEstudiante(estudiante: Estudiante): Observable<any> {
+  updateEstudiante(estudiante: Estudiante, fromSync = false): Observable<any> {
+    if (fromSync) {
+      return this.http.put(`${this.apiUrl}/${estudiante.id}`, estudiante);
+    }
     const id = estudiante.id;
     const localId = estudiante.localId;
 
@@ -209,7 +216,12 @@ export class EstudianteService {
     }
   }
 
-  deleteEstudiante(estudiante: Estudiante): Observable<void> {
+  deleteEstudiante(estudiante: Estudiante, fromSync = false): Observable<void> {
+    if (fromSync) {
+      return estudiante.id
+        ? this.http.delete<void>(`${this.apiUrl}/${estudiante.id}`)
+        : of(undefined);
+    }
     const id = estudiante.id;
     const localId = estudiante.localId;
 
