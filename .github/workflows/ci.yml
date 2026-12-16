@@ -123,4 +123,4 @@ jobs:
           fi
 
           xvfb-run -a pnpm exec cypress run \
-            --spec "e2e/specs/theme.cy.ts,e2e/specs/responsive.cy.ts,e2e/specs/accessibility.cy.ts,e2e/specs/navigation.cy.ts,e2e/specs/escuelas.cy.ts"
+            --spec "e2e/specs/theme.cy.ts,e2e/specs/responsive.cy.ts,e2e/specs/accessibility.cy.ts,e2e/specs/navigation.cy.ts,e2e/specs/escuelas.cy.ts,e2e/descargar-boleta.cy.ts"

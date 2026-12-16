@@ -157,14 +157,32 @@ export class LocalDbService extends Dexie {
   // ==========================================
   
   async guardarGradosServer(grados: any[]) {
-    // Guarda datos que vienen del servidor (Status = synced)
+    // Guarda datos que vienen del servidor (Status = synced) SIN pisar
+    // cambios pendientes locales (create/update/delete): se borran solo
+    // los synced que ya no vienen, y se preserva el localId existente.
     return this.transaction('rw', this.grados, async () => {
-      await this.grados.clear(); // Estrategia simple: Borrar y rellenar
-      const locales = grados.map(g => ({
+      const idsServer = grados.map(g => g.id).filter(id => id != null);
+
+      const existentes = idsServer.length
+        ? await this.grados.where('id').anyOf(idsServer).toArray()
+        : [];
+      const mapaIds = new Map(existentes.map(g => [g.id, g.localId]));
+
+      await this.grados.bulkPut(grados.map(g => ({
         ...g,
+        localId: mapaIds.get(g.id),
         syncStatus: 'synced' as SyncStatus
-      }));
-      await this.grados.bulkAdd(locales);
+      })));
+
+      const idsActivos = new Set(idsServer);
+      const todos = await this.grados.toArray();
+      const obsoletos = todos
+        .filter(g => g.syncStatus === 'synced' && g.id != null && !idsActivos.has(g.id))
+        .map(g => g.localId!)
+        .filter(id => id != null);
+      if (obsoletos.length > 0) {
+        await this.grados.bulkDelete(obsoletos);
+      }
     });
   }
 
@@ -258,12 +276,35 @@ export class LocalDbService extends Dexie {
   // ==========================================
 
   async guardarCatalogos(materias: any[], trimestres: any[]) {
+    // Fusiona sin pisar pendientes: solo se eliminan synced que ya no vienen
+    // y se preserva el localId de los que siguen existiendo.
+    const fusionar = async (tabla: Table<any, number>, filas: any[]) => {
+      const idsServer = filas.map(f => f.id).filter(id => id != null);
+      const existentes = idsServer.length
+        ? await tabla.where('id').anyOf(idsServer).toArray()
+        : [];
+      const mapaIds = new Map(existentes.map((f: any) => [f.id, f.localId]));
+
+      await tabla.bulkPut(filas.map(f => ({
+        ...f,
+        localId: mapaIds.get(f.id),
+        syncStatus: 'synced' as SyncStatus
+      })));
+
+      const idsActivos = new Set(idsServer);
+      const todos = await tabla.toArray();
+      const obsoletos = todos
+        .filter((f: any) => f.syncStatus === 'synced' && f.id != null && !idsActivos.has(f.id))
+        .map((f: any) => f.localId)
+        .filter(id => id != null);
+      if (obsoletos.length > 0) {
+        await tabla.bulkDelete(obsoletos);
+      }
+    };
+
     await this.transaction('rw', [this.materias, this.trimestres], async () => {
-      await this.materias.clear();
-      await this.materias.bulkAdd(materias.map(m => ({ ...m, syncStatus: 'synced' as SyncStatus })));
-      
-      await this.trimestres.clear();
-      await this.trimestres.bulkAdd(trimestres.map(t => ({ ...t, syncStatus: 'synced' as SyncStatus })));
+      await fusionar(this.materias, materias);
+      await fusionar(this.trimestres, trimestres);
     });
   }
 

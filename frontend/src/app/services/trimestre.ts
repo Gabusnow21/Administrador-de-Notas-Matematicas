@@ -73,7 +73,11 @@ export class TrimestreService {
     }
   }
 
-  crear(trimestre: Partial<Trimestre>): Observable<Trimestre> {
+  crear(trimestre: Partial<Trimestre>, fromSync = false): Observable<Trimestre> {
+    // 🛑 SI VIENE DE SYNC, RETORNA EL HTTP PURO (Sin escrituras locales duplicadas)
+    if (fromSync) {
+      return this.http.post<Trimestre>(this.apiUrl, trimestre);
+    }
     if (this.isOnline) {
       return this.http.post<Trimestre>(this.apiUrl, trimestre).pipe(
         tap(async (created) => {
@@ -101,7 +105,10 @@ export class TrimestreService {
     }
   }
 
-  actualizar(trimestre: Trimestre): Observable<Trimestre> {
+  actualizar(trimestre: Trimestre, fromSync = false): Observable<Trimestre> {
+    if (fromSync) {
+      return this.http.put<Trimestre>(this.apiUrl, trimestre);
+    }
     if (this.isOnline) {
       return this.http.put<Trimestre>(this.apiUrl, trimestre).pipe(
         tap(async (updated) => {
@@ -121,7 +128,10 @@ export class TrimestreService {
     }
   }
 
-  borrar(id: number): Observable<void> {
+  borrar(id: number, fromSync = false): Observable<void> {
+    if (fromSync) {
+      return this.http.delete<void>(`${this.apiUrl}/${id}`);
+    }
     if (this.isOnline) {
       return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
         tap(async () => {

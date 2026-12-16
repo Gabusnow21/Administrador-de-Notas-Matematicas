@@ -98,6 +98,16 @@
                   <i class="bi bi-cloud-check me-2"></i> <span>En Línea</span>
                 }
               </div>
+              @if (syncService.pendientesCount() > 0) {
+                <span class="badge"
+                      [class.text-bg-danger]="syncService.conflictosCount() > 0"
+                      [class.text-bg-warning]="syncService.conflictosCount() === 0"
+                      [title]="syncService.conflictosCount() > 0
+                        ? syncService.conflictosCount() + ' cambio(s) rechazado(s) por el servidor: siguen pendientes'
+                        : syncService.pendientesCount() + ' cambio(s) pendiente(s) de sincronizar'">
+                  {{ syncService.pendientesCount() }}
+                </span>
+              }
             </button>
 
             <button class="btn btn-sm btn-outline-danger w-100 text-start" (click)="logout()">

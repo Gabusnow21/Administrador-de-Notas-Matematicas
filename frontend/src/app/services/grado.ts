@@ -77,7 +77,11 @@ export class GradoService {
   }
 
     //Crear un nuevo grado
-      crearGrado(grado: Grado): Observable<Grado> {
+      crearGrado(grado: Grado, fromSync = false): Observable<Grado> {
+    // 🛑 SI VIENE DE SYNC, RETORNA EL HTTP PURO (Sin escrituras locales duplicadas)
+    if (fromSync) {
+      return this.http.post<Grado>(this.apiUrl, grado);
+    }
     const guardarLocalmente = () => {
       console.log('🔌 [GradoService] Guardando offline...');
 
@@ -109,7 +113,10 @@ export class GradoService {
   }
 
   //Actualizar un grado existente
-  actualizarGrado(grado: Grado): Observable<Grado> {
+  actualizarGrado(grado: Grado, fromSync = false): Observable<Grado> {
+    if (fromSync) {
+      return this.http.put<Grado>(this.apiUrl, grado);
+    }
     const actualizarLocalmente = () => {
         console.log('🔌 Actualizando offline...');
         // Intentamos actualizar buscando por ID de servidor
@@ -158,7 +165,11 @@ export class GradoService {
   }*/
 
   //Eliminar un grado por ID
-  deleteGrado(grado: Grado): Observable<void> {
+  deleteGrado(grado: Grado, fromSync = false): Observable<void> {
+    if (fromSync) {
+      // Nunca subió (sin ID de servidor): el SyncService borra el registro local.
+      return grado.id ? this.http.delete<void>(`${this.apiUrl}/${grado.id}`) : from(Promise.resolve());
+    }
 
     // CASO 1: Es un grado local nuevo que nunca se subió (No tiene ID de servidor)
     // Simplemente lo borramos de la DB local y listo.
