@@ -549,7 +549,7 @@ export class ReporteConfigService {
    * Plantilla pública resuelta para un NIE (vista de padres sin sesión).
    * El backend resuelve global → grado → docente del grado.
    */
-  async obtenerPublica(nie: string): Promise<ReporteConfig> {
+  async obtenerPublica(nie: string, token?: string): Promise<ReporteConfig> {
     const clave = `publico:${nie}`;
     const enCurso = this.cargando.get(clave);
     if (enCurso) {
@@ -559,7 +559,10 @@ export class ReporteConfigService {
     const promesa = (async () => {
       try {
         const respuesta = await this.http
-          .get<unknown>(`${this.apiTickets}/reporte-config/${encodeURIComponent(nie)}`)
+          .get<unknown>(`${this.apiTickets}/reporte-config/${encodeURIComponent(nie)}`, {
+            // El backend exige el token temporal emitido al verificar NIE + apellidos.
+            headers: token ? { 'X-Ticket-Token': token } : undefined,
+          })
           .toPromise();
 
         const dato =

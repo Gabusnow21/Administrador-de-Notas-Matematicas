@@ -49,7 +49,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             }
         }
 
-        if (path.matches("/api/tickets/check-nie/\\d{8}") && "GET".equalsIgnoreCase(request.getMethod())) {
+        if (path.matches("/api/tickets/verify") && "POST".equalsIgnoreCase(request.getMethod())) {
             if (!tryConsume(ip, checkNieBuckets, CHECK_NIE_MAX_REQUESTS)) {
                 sendTooManyRequests(response, "Demasiadas solicitudes. Intenta de nuevo en un minuto.");
                 return;
