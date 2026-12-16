@@ -46,7 +46,11 @@ export class MateriaService {
   }
 
   // Crear una nueva materia
-  crear(materia: Materia): Observable<Materia> {
+  crear(materia: Materia, fromSync = false): Observable<Materia> {
+    // 🛑 SI VIENE DE SYNC, RETORNA EL HTTP PURO (Sin escrituras locales duplicadas)
+    if (fromSync) {
+      return this.http.post<Materia>(this.apiUrl, materia);
+    }
     const guardarLocal = () => {
         console.log('🔌 [MateriaService] Guardando offline...');
         const matLocal = {
@@ -70,7 +74,10 @@ export class MateriaService {
   }
 
   // Actualizar una materia existente
-  actualizar(materia: Materia): Observable<Materia> {
+  actualizar(materia: Materia, fromSync = false): Observable<Materia> {
+    if (fromSync) {
+      return this.http.put<Materia>(this.apiUrl, materia);
+    }
     const actualizarLocal = async () => {
         console.log('🔌 [MateriaService] Actualizando offline...');
 
@@ -109,7 +116,10 @@ export class MateriaService {
   }
 
   // Eliminar una materia por ID
-  borrar(id: number): Observable<void> {
+  borrar(id: number, fromSync = false): Observable<void> {
+    if (fromSync) {
+      return this.http.delete<void>(`${this.apiUrl}/${id}`);
+    }
     const borrarLocal = async () => {
         console.log('🔌 [MateriaService] Borrando offline...');
 
