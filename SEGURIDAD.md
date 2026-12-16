@@ -8,6 +8,9 @@ ningún secreto**: las claves reales viven solo en el `.env` de cada despliegue
 
 - **Nunca** versionar `.env`, scripts que exporten secretos (`setup_env.sh`
   está en `.gitignore`) ni claves reales en código o en `*.properties`.
+- Tampoco vuelcos de BD (`*.sql`, salvo las migraciones de Flyway) ni
+  `.npmrc` locales (pueden contener tokens): ambos están en `.gitignore`.
+  Los respaldos se guardan **fuera** del repo, cifrados si es posible.
 - `JWT_SECRET` es **obligatorio en todos los perfiles** (dev y prod) y se lee
   del entorno (`application.properties`). No hay clave de desarrollo
   hardcodeada: el perfil `dev` ya no trae ninguna.
@@ -74,6 +77,22 @@ cualquiera puede recuperarlos. Por tanto:
   eliminado. La verificación tiene rate-limit por IP (`RateLimitFilter`).
 - Implementación: `TicketController`, `TicketTokenService`,
   `frontend/src/app/services/ticket.service.ts` y sus pruebas.
+
+## Sincronización offline
+
+- Los cambios offline viven en IndexedDB (Dexie) con `syncStatus`
+  (`create`/`update`/`delete`) hasta que `SyncService` los sube en orden de
+  claves foráneas (usuarios → grados → estudiantes → materias → trimestres →
+  actividades → calificaciones), remapeando IDs locales a los del servidor.
+- La bajada **nunca pisa cambios pendientes**: grados y catálogos fusionan
+  preservando filas con cambios sin subir (`guardarGradosServer`,
+  `guardarCatalogos`), igual que estudiantes y calificaciones.
+- Un error del servidor **nunca descarta ni marca como sincronizado** un
+  cambio: los 4xx quedan pendientes y se cuentan como conflictos (badge en
+  el menú, `conflictosCount`); los de red/servidor se reintentan en la
+  siguiente pasada (al recuperar conexión o cada verificación del backend).
+- El push usa HTTP puro por servicio (`fromSync`), sin escrituras locales
+  duplicadas.
 
 ## Historial de git purgado
 

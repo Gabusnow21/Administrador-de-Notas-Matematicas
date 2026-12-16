@@ -6,6 +6,13 @@
 setup_env.sh
 **/setup_env.sh
 
+# Respaldos de BD locales (contienen datos de estudiantes; nunca versionar)
+*.sql
+!backend/src/main/resources/db/migration/*.sql
+
+# Config de npm/pnpm local (puede contener tokens; nunca versionar)
+**/.npmrc
+
 # Dependencies
 node_modules/
 
