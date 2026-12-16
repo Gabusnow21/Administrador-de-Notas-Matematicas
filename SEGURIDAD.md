@@ -60,9 +60,50 @@ cualquiera puede recuperarlos. Por tanto:
 - Permisos Tauri mínimos: solo `core:default` (`capabilities/default.json`),
   sin filesystem, shell ni HTTP desde Rust.
 
-## Riesgo conocido (pendiente de decisión)
+## Flujo público de boletas por NIE (endurecido)
 
-- El flujo público de boletas (`/api/tickets/**`) no requiere sesión: basta
-  conocer el NIE de un estudiante. Es intencional para el trámite sin cuenta,
-  pero permite enumeración (con rate-limit por IP). Mitigación a evaluar:
-  pedir un segundo dato del estudiante. No implementado aún.
+- Ya no basta conocer el NIE. La vista de padres (`DescargarBoleta`) pide
+  **NIE + apellidos** a `POST /api/tickets/verify`, que responde de forma
+  genérica ante cualquier error (no distingue «NIE inexistente» de
+  «apellidos incorrectos») y **no devuelve ningún dato** del estudiante.
+- Si la verificación coincide, se emite un token temporal firmado
+  (HMAC, 10 minutos, ligado a ese NIE) que exige la cabecera
+  `X-Ticket-Token` para `/data/{nie}`, `/download/{nie}` y
+  `/reporte-config/{nie}`. Sin token válido: `401`.
+- El antiguo `GET /check-nie/{nie}` (que filtraba el nombre completo) fue
+  eliminado. La verificación tiene rate-limit por IP (`RateLimitFilter`).
+- Implementación: `TicketController`, `TicketTokenService`,
+  `frontend/src/app/services/ticket.service.ts` y sus pruebas.
+
+## Historial de git purgado
+
+- El `.env` versionado por error fue eliminado de **todo el historial**
+  (reescritura con `git filter-repo` y force-push de ramas y tags).
+- Pendiente operativo en cada clon existente (p. ej. el del VPS): alinearlo
+  con el remoto reescrito (`git fetch` + `git reset --hard origin/<rama>`)
+  y borrar cualquier copia local anterior (bundles/backups previos a la
+  purga). Los `.env` locales no versionados no se tocan.
+
+## Qué más se agregará por seguridad (hoja de ruta)
+
+En orden de prioridad. Nada de esto contiene valores reales; son tareas:
+
+1. **Segundo factor más fuerte para la boleta pública.** Los apellidos son
+   un dato semi-conocido; se agregará un campo dedicado (fecha de nacimiento
+   del estudiante: migración + formularios de alta/edición + carga inicial)
+   y la verificación pasará a exigirlo junto al NIE.
+2. **Rate-limit por NIE** (además del actual por IP) y registro/auditoría de
+   verificaciones fallidas del flujo público, con alerta ante ráfagas.
+3. **CSP sin `unsafe-eval` en producción** Tauri: separar la CSP de dev
+   (Angular con live-reload) de la de build, para endurecer producción.
+4. **Cabeceras de seguridad web** (HSTS, `X-Content-Type-Options`,
+   `Referrer-Policy`, permisos) en backend/proxy, y revisión periódica.
+5. **Escaneo continuo**: Dependabot (dependencias) y análisis de secretos en
+   CI (p. ej. gitleaks) para que nada parecido vuelva a versionarse.
+6. **Endurecer cuentas privilegiadas**: segundo factor (2FA) para
+   `SUPER_ADMIN`, política de contraseñas y bloqueo tras intentos fallidos
+   (hoy el rate-limit por IP es la única barrera en login).
+7. **Respaldos**: copias de BD cifradas y fuera del servidor, con restauración
+   probada al menos una vez por periodo.
+8. **Revisión del índice público/SEO**: minimizar lo que devuelven los
+   endpoints sin sesión y auditarlos ante cada cambio de contrato.
