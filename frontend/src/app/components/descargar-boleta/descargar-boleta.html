@@ -6,7 +6,7 @@
                     <i class="bi bi-file-earmark-pdf display-1 text-danger"></i>
                 </div>
                 <h2 class="fw-bold mb-2" style="font-family: var(--font-heading);">Descargar Boleta</h2>
-                <p class="text-muted mb-4">Ingresa el NIE del estudiante para obtener su boleta en PDF.</p>
+                <p class="text-muted mb-4">Ingresa el NIE y los apellidos del estudiante para obtener su boleta en PDF.</p>
 
                 <form (ngSubmit)="onSubmit()" #downloadForm="ngForm">
                     <div class="mb-3">
@@ -16,7 +16,7 @@
                             id="nieInput"
                             name="nieInput"
                             [(ngModel)]="nie"
-                            (ngModelChange)="onNieInput()"
+                            (ngModelChange)="onInput()"
                             placeholder="Ej: 10179258"
                             maxlength="8"
                             required
@@ -25,20 +25,29 @@
                         <small class="text-muted d-block mt-1">El NIE es el código de 8 dígitos del estudiante</small>
                     </div>
 
+                    <div class="mb-3">
+                        <label for="apellidosInput" class="form-label fw-semibold text-start d-block">Apellidos del Estudiante</label>
+                        <input
+                            type="text"
+                            id="apellidosInput"
+                            name="apellidosInput"
+                            [(ngModel)]="apellidos"
+                            (ngModelChange)="onInput()"
+                            placeholder="Ej: Pérez García"
+                            maxlength="60"
+                            required
+                            class="form-control form-control-lg text-center"
+                            style="max-width: 350px; margin: 0 auto; border-radius: var(--radius-lg);">
+                        <small class="text-muted d-block mt-1">Tal como están registrados en el sistema</small>
+                    </div>
+
                     @if (checkingNie) {
                         <div class="text-muted small mb-3">
-                            <span class="spinner-border spinner-border-sm me-1"></span> Verificando disponibilidad...
+                            <span class="spinner-border spinner-border-sm me-1"></span> Verificando datos...
                         </div>
                     }
 
-                    @if (nieAvailable && nombreEstudiante) {
-                        <div class="alert alert-success py-2 mb-3 d-flex align-items-center justify-content-center">
-                            <i class="bi bi-check-circle-fill me-2"></i>
-                            <span>Boleta de <strong>{{ nombreEstudiante }}</strong></span>
-                        </div>
-                    }
-
-                    <button type="submit" [disabled]="downloading || !nieAvailable"
+                    <button type="submit" [disabled]="downloading || !isFormValid()"
                             class="btn btn-primary btn-lg w-100 rounded-pill fw-semibold"
                             style="max-width: 300px; margin: 0 auto; display: block; min-height: 3rem;">
                         @if (downloading) {
