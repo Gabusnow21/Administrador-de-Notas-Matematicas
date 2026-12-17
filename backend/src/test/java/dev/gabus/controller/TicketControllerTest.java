@@ -61,7 +61,7 @@ class TicketControllerTest {
 
     @Test
     void verificarApellidosValidosEmiteTokenSinDatosDelEstudiante() {
-        var respuesta = controller.verificar(new TicketVerifyRequest(NIE, "perez  garcia"));
+        var respuesta = controller.verificar(NIE, new TicketVerifyRequest("perez  garcia", null));
 
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.OK);
         Map<?, ?> cuerpo = (Map<?, ?>) respuesta.getBody();
@@ -75,7 +75,7 @@ class TicketControllerTest {
 
     @Test
     void verificarApellidosIncorrectosEs401Generico() {
-        var respuesta = controller.verificar(new TicketVerifyRequest(NIE, "Otro Apellido"));
+        var respuesta = controller.verificar(NIE, new TicketVerifyRequest("Otro Apellido", null));
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(((Map<?, ?>) respuesta.getBody()).get("message")).isEqualTo("Datos no válidos");
     }
@@ -83,7 +83,7 @@ class TicketControllerTest {
     @Test
     void verificarNieInexistenteDaElMismo401Generico() {
         when(estudiantes.findByCodigoProgresoAndActivoTrue("99999999")).thenReturn(Optional.empty());
-        var respuesta = controller.verificar(new TicketVerifyRequest("99999999", "Pérez García"));
+        var respuesta = controller.verificar("99999999", new TicketVerifyRequest("Pérez García", null));
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(((Map<?, ?>) respuesta.getBody()).get("message")).isEqualTo("Datos no válidos");
     }
@@ -112,6 +112,27 @@ class TicketControllerTest {
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(controller.getReporteConfig(NIE, "token-falso").getStatusCode())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void conFechaRegistradaSeExigeLaFechaAunqueApellidosSeanCorrectos() {
+        Estudiante conFecha = Estudiante.builder()
+                .nombres("María José")
+                .apellidos("Pérez García")
+                .codigoProgreso(NIE)
+                .fechaNacimiento(java.time.LocalDate.of(2015, 3, 4))
+                .build();
+        when(estudiantes.findByCodigoProgresoAndActivoTrue(NIE)).thenReturn(Optional.of(conFecha));
+
+        var ok = controller.verificar(NIE, new TicketVerifyRequest(null, java.time.LocalDate.of(2015, 3, 4)));
+        assertThat(ok.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        var mal = controller.verificar(NIE,
+                new TicketVerifyRequest("Pérez García", java.time.LocalDate.of(2015, 3, 5)));
+        assertThat(mal.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+
+        var sinFecha = controller.verificar(NIE, new TicketVerifyRequest("Pérez García", null));
+        assertThat(sinFecha.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

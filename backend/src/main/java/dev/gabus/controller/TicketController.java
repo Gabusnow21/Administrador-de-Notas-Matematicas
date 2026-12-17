@@ -45,26 +45,53 @@ public class TicketController {
     private final TrimestreRepository trimestreRepository;
     private final TicketTokenService ticketTokenService;
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TicketController.class);
+
     /**
-     * Verificación pública: NIE + apellidos. Si coinciden, emite un token
+     * Verificación pública por NIE + segundo factor. Si el estudiante tiene
+     * fecha de nacimiento registrada se exige esa fecha; si no, se exige
+     * coincidencia de apellidos (respaldo transitorio). Emite un token
      * temporal que autoriza datos/descarga/configuración de ese NIE.
-     * La respuesta de error es genérica (no distingue NIE inexistente de
-     * apellidos incorrectos) y nunca devuelve datos del estudiante.
+     * La respuesta de error es genérica (no distingue el motivo) y nunca
+     * devuelve datos del estudiante. Los intentos se auditan en el log con
+     * el NIE enmascarado (sin registrar los valores ingresados).
      */
-    @PostMapping("/verify")
-    public ResponseEntity<?> verificar(@RequestBody TicketVerifyRequest solicitud) {
-        String nie = solicitud != null ? solicitud.nie() : null;
-        String apellidos = solicitud != null ? solicitud.apellidos() : null;
-        if (nie == null || nie.length() != 8 || apellidos == null || apellidos.isBlank()) {
+    @PostMapping("/verify/{nie}")
+    public ResponseEntity<?> verificar(@PathVariable String nie,
+            @RequestBody(required = false) TicketVerifyRequest solicitud) {
+        if (nie == null || !nie.matches("\\d{8}")) {
+            auditarVerificacion(nie, "formato_invalido", false);
             return sinAutorizacion();
         }
-        return estudianteRepository.findByCodigoProgresoAndActivoTrue(nie)
-                .filter(est -> apellidosCoinciden(apellidos, est.getApellidos()))
-                .<ResponseEntity<?>>map(est -> ResponseEntity.ok(Map.of(
-                        "token", ticketTokenService.emitir(nie),
-                        "expiresInSeconds", TicketTokenService.TTL_SEGUNDOS
-                )))
-                .orElseGet(this::sinAutorizacion);
+        var encontrado = estudianteRepository.findByCodigoProgresoAndActivoTrue(nie);
+        if (encontrado.isEmpty()) {
+            auditarVerificacion(nie, "nie_inexistente", false);
+            return sinAutorizacion();
+        }
+        Estudiante est = encontrado.get();
+        boolean porFecha = est.getFechaNacimiento() != null;
+        boolean ok = porFecha
+                ? solicitud != null && est.getFechaNacimiento().equals(solicitud.fechaNacimiento())
+                : solicitud != null && solicitud.apellidos() != null && !solicitud.apellidos().isBlank()
+                        && apellidosCoinciden(solicitud.apellidos(), est.getApellidos());
+        if (!ok) {
+            auditarVerificacion(nie, porFecha ? "fecha_invalida" : "apellidos_invalidos", false);
+            return sinAutorizacion();
+        }
+        auditarVerificacion(nie, porFecha ? "ok_fecha" : "ok_apellidos", true);
+        return ResponseEntity.ok(Map.of(
+                "token", ticketTokenService.emitir(nie),
+                "expiresInSeconds", TicketTokenService.TTL_SEGUNDOS
+        ));
+    }
+
+    private static void auditarVerificacion(String nie, String resultado, boolean exitosa) {
+        String enmascarado = nie != null && nie.length() >= 2 ? nie.substring(0, 2) + "******" : "***";
+        if (exitosa) {
+            log.info("Boleta pública verificada: nie={} resultado={}", enmascarado, resultado);
+        } else {
+            log.warn("Verificación de boleta pública rechazada: nie={} resultado={}", enmascarado, resultado);
+        }
     }
 
     private ResponseEntity<?> sinAutorizacion() {

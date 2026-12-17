@@ -2,6 +2,7 @@
 
 const NIE = '10179258';
 const APELLIDOS = 'Pérez García';
+const FECHA = '2015-03-04';
 const TOKEN = 'token-de-prueba';
 
 const BOLETA_DATA = {
@@ -12,26 +13,28 @@ const BOLETA_DATA = {
   trimestres: [],
 };
 
-describe('Descargar boleta pública (NIE + apellidos)', () => {
+describe('Descargar boleta pública (NIE + segundo factor)', () => {
   beforeEach(() => {
     cy.visit('/descargar-boleta');
   });
 
-  it('muestra el buscador por NIE y el campo de apellidos', () => {
+  it('muestra NIE, fecha de nacimiento y apellidos de respaldo', () => {
     cy.contains('h2', 'Descargar Boleta').should('be.visible');
     cy.get('#nieInput').should('be.visible');
+    cy.get('#fechaNacimientoInput').should('be.visible');
     cy.get('#apellidosInput').should('be.visible');
     cy.get('button[type="submit"]').should('exist');
   });
 
-  it('permite escribir el NIE y los apellidos', () => {
+  it('permite escribir NIE, fecha y apellidos', () => {
     cy.get('#nieInput').type(NIE).should('have.value', NIE);
+    cy.get('#fechaNacimientoInput').type(FECHA).should('have.value', FECHA);
     cy.get('#apellidosInput').type(APELLIDOS).should('have.value', APELLIDOS);
   });
 
-  it('flujo completo: verifica, pide datos con token y no muestra error', () => {
-    cy.intercept('POST', '**/tickets/verify', (req) => {
-      expect(req.body).to.deep.equal({ nie: NIE, apellidos: APELLIDOS });
+  it('flujo completo con fecha: verifica y pide datos con token', () => {
+    cy.intercept('POST', `**/tickets/verify/${NIE}`, (req) => {
+      expect(req.body).to.deep.equal({ fechaNacimiento: FECHA });
       req.reply({ token: TOKEN, expiresInSeconds: 600 });
     }).as('verify');
 
@@ -46,7 +49,7 @@ describe('Descargar boleta pública (NIE + apellidos)', () => {
     }).as('config');
 
     cy.get('#nieInput').type(NIE);
-    cy.get('#apellidosInput').type(APELLIDOS);
+    cy.get('#fechaNacimientoInput').type(FECHA);
     cy.get('button[type="submit"]').click();
 
     cy.wait('@verify').its('response.statusCode').should('eq', 200);
@@ -55,8 +58,24 @@ describe('Descargar boleta pública (NIE + apellidos)', () => {
     cy.contains('Datos no válidos').should('not.exist');
   });
 
+  it('flujo con apellidos de respaldo: los envía si no hay fecha', () => {
+    cy.intercept('POST', `**/tickets/verify/${NIE}`, (req) => {
+      expect(req.body).to.deep.equal({ apellidos: APELLIDOS });
+      req.reply({ token: TOKEN, expiresInSeconds: 600 });
+    }).as('verifyApellidos');
+    cy.intercept('GET', `**/tickets/data/${NIE}`, BOLETA_DATA).as('data');
+    cy.intercept('GET', `**/tickets/reporte-config/${NIE}`, {}).as('config');
+
+    cy.get('#nieInput').type(NIE);
+    cy.get('#apellidosInput').type(APELLIDOS);
+    cy.get('button[type="submit"]').click();
+
+    cy.wait('@verifyApellidos').its('response.statusCode').should('eq', 200);
+    cy.wait('@data').its('response.statusCode').should('eq', 200);
+  });
+
   it('con datos incorrectos muestra error genérico (401)', () => {
-    cy.intercept('POST', '**/tickets/verify', {
+    cy.intercept('POST', `**/tickets/verify/${NIE}`, {
       statusCode: 401,
       body: { message: 'Datos no válidos' },
     }).as('verify401');
