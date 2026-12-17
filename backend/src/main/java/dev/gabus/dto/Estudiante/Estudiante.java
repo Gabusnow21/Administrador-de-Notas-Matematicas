@@ -5,6 +5,7 @@ import org.hibernate.annotations.Filter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import dev.gabus.dto.Escuela.Escuela;
@@ -51,6 +52,11 @@ public class Estudiante {
 
     @Column(name="codigo_progreso", unique = true, nullable = false, length = 8)
     private String codigoProgreso;
+
+    /** Segundo factor del flujo público de boletas. Nullable: sin fecha registrada
+     *  la verificación pública usa los apellidos como respaldo. */
+    @Column(name = "fecha_nacimiento")
+    private LocalDate fechaNacimiento;
 
     @Column(unique = true)
     private String nfcId;

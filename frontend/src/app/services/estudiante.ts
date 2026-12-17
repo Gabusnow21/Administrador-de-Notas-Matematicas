@@ -12,6 +12,7 @@ export interface Estudiante {
   email: string;
   gradoId: number;
   codigoProgreso: string;
+  fechaNacimiento?: string;
   nfcId?: string;
   saldoTokens?: number;
   grado?: any;

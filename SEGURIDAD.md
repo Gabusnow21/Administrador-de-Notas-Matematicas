@@ -65,18 +65,25 @@ cualquiera puede recuperarlos. Por tanto:
 
 ## Flujo público de boletas por NIE (endurecido)
 
-- Ya no basta conocer el NIE. La vista de padres (`DescargarBoleta`) pide
-  **NIE + apellidos** a `POST /api/tickets/verify`, que responde de forma
-  genérica ante cualquier error (no distingue «NIE inexistente» de
-  «apellidos incorrectos») y **no devuelve ningún dato** del estudiante.
+- Ya no basta conocer el NIE. La vista de padres (`DescargarBoleta`) verifica
+  el NIE + **segundo factor** contra `POST /api/tickets/verify/{nie}`:
+  - Si el estudiante tiene **fecha de nacimiento registrada** (campo en el
+    formulario de alta/edición), se exige esa fecha.
+  - Si **no** la tiene registrada, se exige la coincidencia de apellidos
+    (respaldo transitorio; ir cargando fechas para dejar de depender de él).
+- La respuesta de error es genérica (no distingue el motivo) y **no devuelve
+  ningún dato** del estudiante. Los intentos se auditan en el log del backend
+  con el NIE enmascarado, sin registrar los valores ingresados.
 - Si la verificación coincide, se emite un token temporal firmado
   (HMAC, 10 minutos, ligado a ese NIE) que exige la cabecera
   `X-Ticket-Token` para `/data/{nie}`, `/download/{nie}` y
   `/reporte-config/{nie}`. Sin token válido: `401`.
 - El antiguo `GET /check-nie/{nie}` (que filtraba el nombre completo) fue
-  eliminado. La verificación tiene rate-limit por IP (`RateLimitFilter`).
-- Implementación: `TicketController`, `TicketTokenService`,
-  `frontend/src/app/services/ticket.service.ts` y sus pruebas.
+  eliminado. La verificación tiene doble rate-limit: por IP y por IP+NIE
+  (`RateLimitFilter`).
+- Implementación: `TicketController`, `TicketTokenService`, migración
+  `V3__estudiante_fecha_nacimiento.sql`, `ticket.service.ts`, `DescargarBoleta`,
+  formularios de estudiante en `vista-grado`, y sus pruebas (unitarias + E2E).
 
 ## Sincronización offline
 
@@ -107,18 +114,22 @@ cualquiera puede recuperarlos. Por tanto:
 
 En orden de prioridad. Nada de esto contiene valores reales; son tareas:
 
-1. **Segundo factor más fuerte para la boleta pública.** Los apellidos son
-   un dato semi-conocido; se agregará un campo dedicado (fecha de nacimiento
-   del estudiante: migración + formularios de alta/edición + carga inicial)
-   y la verificación pasará a exigirlo junto al NIE.
-2. **Rate-limit por NIE** (además del actual por IP) y registro/auditoría de
-   verificaciones fallidas del flujo público, con alerta ante ráfagas.
+1. **Segundo factor más fuerte para la boleta pública.** ✅ Hecho (con
+   respaldo): campo `fechaNacimiento` (migración V3 + formularios) y la
+   verificación lo exige cuando está registrada. **Pendiente:** cargar la
+   fecha de todos los estudiantes y, recién entonces, retirar el respaldo
+   por apellidos.
+2. **Rate-limit por NIE + auditoría.** ✅ Hecho: doble límite por IP y por
+   IP+NIE en `verify`, y auditoría en log (NIE enmascarado, sin valores
+   ingresados). **Pendiente:** alerta automática ante ráfagas.
 3. **CSP sin `unsafe-eval` en producción** Tauri: separar la CSP de dev
    (Angular con live-reload) de la de build, para endurecer producción.
 4. **Cabeceras de seguridad web** (HSTS, `X-Content-Type-Options`,
    `Referrer-Policy`, permisos) en backend/proxy, y revisión periódica.
-5. **Escaneo continuo**: Dependabot (dependencias) y análisis de secretos en
-   CI (p. ej. gitleaks) para que nada parecido vuelva a versionarse.
+5. **Escaneo continuo**: ✅ Dependabot (npm/Maven/Actions, semanal) y job de
+   CI con gitleaks sobre el árbol de trabajo (`.gitleaks.toml` con allowlist
+   solo para datos ficticios de pruebas). Pendiente menor: escanear también
+   el historial completo en algún trabajo manual ocasional.
 6. **Endurecer cuentas privilegiadas**: segundo factor (2FA) para
    `SUPER_ADMIN`, política de contraseñas y bloqueo tras intentos fallidos
    (hoy el rate-limit por IP es la única barrera en login).

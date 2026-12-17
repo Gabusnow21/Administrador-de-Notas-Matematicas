@@ -124,3 +124,18 @@ jobs:
 
           xvfb-run -a pnpm exec cypress run \
             --spec "e2e/specs/theme.cy.ts,e2e/specs/responsive.cy.ts,e2e/specs/accessibility.cy.ts,e2e/specs/navigation.cy.ts,e2e/specs/escuelas.cy.ts,e2e/descargar-boleta.cy.ts"
+
+  secrets:
+    name: Secretos (gitleaks, solo HEAD)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | tar -xz -C /tmp gitleaks
+          echo "/tmp" >> "$GITHUB_PATH"
+
+      - name: Escanear el árbol de trabajo
+        run: gitleaks detect --no-git --source . --config .gitleaks.toml --redact --verbose

@@ -21,11 +21,18 @@ describe('TicketService', () => {
     httpMock.verify({ ignoreCancelled: true });
   });
 
-  it('verificar envía NIE y apellidos por POST', () => {
-    service.verificar(nie, 'Pérez García').subscribe();
-    const req = httpMock.expectOne(`${environment.apiUrl}/tickets/verify`);
+  it('verificar envía el NIE en la ruta y la fecha en el cuerpo', () => {
+    service.verificar(nie, undefined, '2015-03-04').subscribe();
+    const req = httpMock.expectOne(`${environment.apiUrl}/tickets/verify/${nie}`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ nie, apellidos: 'Pérez García' });
+    expect(req.request.body).toEqual({ fechaNacimiento: '2015-03-04' });
+    req.flush({ token: 'tok', expiresInSeconds: 600 });
+  });
+
+  it('verificar con apellidos (respaldo) los envía en el cuerpo', () => {
+    service.verificar(nie, 'Pérez García').subscribe();
+    const req = httpMock.expectOne(`${environment.apiUrl}/tickets/verify/${nie}`);
+    expect(req.request.body).toEqual({ apellidos: 'Pérez García' });
     req.flush({ token: 'tok', expiresInSeconds: 600 });
   });
 

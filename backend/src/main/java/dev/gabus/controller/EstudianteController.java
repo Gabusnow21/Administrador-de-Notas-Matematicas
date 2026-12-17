@@ -174,6 +174,7 @@ public class EstudianteController {
                 .grado(grado)
                 .escuela(grado.getEscuela() != null ? grado.getEscuela() : escuelaService.escuelaPara(user))
                 .codigoProgreso(request.getCodigoProgreso())
+                .fechaNacimiento(request.getFechaNacimiento())
                 .build();
         try {
             return ResponseEntity.ok(estudianteRepository.save(estudiante));
@@ -205,6 +206,7 @@ public class EstudianteController {
             estudiante.setNombres(request.getNombres());
             estudiante.setApellidos(request.getApellidos());
             estudiante.setEmail(request.getEmail());
+            estudiante.setFechaNacimiento(request.getFechaNacimiento());
             // Only update codigoProgreso if it comes in the request and is different from the current one
             if (request.getCodigoProgreso() != null && !request.getCodigoProgreso().equals(estudiante.getCodigoProgreso())) {
                 estudiante.setCodigoProgreso(request.getCodigoProgreso());
@@ -256,6 +258,7 @@ public class EstudianteController {
         private String email;
         private Long gradoId;
         private String codigoProgreso;
+        private java.time.LocalDate fechaNacimiento;
     }
 }
 
