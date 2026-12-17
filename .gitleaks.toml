@@ -1,0 +1,21 @@
+# Configuración de gitleaks (escaneo de secretos en CI).
+# El escaneo es sobre el árbol de trabajo (sin historial): el repo ya fue
+# purgado una vez, pero claves antiguas de desarrollo permanecen en commits
+# fuera del HEAD y no deben bloquear el pipeline actual.
+title = "EduMath gitleaks"
+
+[allowlist]
+description = "Datos ficticios de pruebas y secretos desechables de CI"
+paths = [
+  '''backend/src/test/.*''',
+  '''frontend/src/.*\.spec\.ts''',
+  '''frontend/e2e/.*''',
+  '''\.github/workflows/ci\.yml''',
+  '''\.env\.example''',
+]
+regexes = [
+  '''ci-test-only.*''',
+  '''secreto-solo-para-tests.*''',
+  '''tu-clave-secreta-aqui.*''',
+  '''token-de-prueba''',
+]

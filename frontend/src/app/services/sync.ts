@@ -260,6 +260,7 @@ export class SyncService {
           email: p.email,
           gradoId: p.gradoId,
           codigoProgreso: p.codigoProgreso,
+          fechaNacimiento: p.fechaNacimiento,
           nfcId: p.nfcId,
         };
 

@@ -24,6 +24,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final int LOGIN_MAX_REQUESTS = 5;
     private static final int DOWNLOAD_MAX_REQUESTS = 10;
     private static final int CHECK_NIE_MAX_REQUESTS = 20;
+    private static final int VERIFY_NIE_MAX_REQUESTS = 5;
     private static final int BOLETA_DATA_MAX_REQUESTS = 20;
     private static final int REPORTE_CONFIG_MAX_REQUESTS = 20;
     private static final long WINDOW_MS = 60_000;
@@ -49,8 +50,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             }
         }
 
-        if (path.matches("/api/tickets/verify") && "POST".equalsIgnoreCase(request.getMethod())) {
-            if (!tryConsume(ip, checkNieBuckets, CHECK_NIE_MAX_REQUESTS)) {
+        var verifyMatcher = java.util.regex.Pattern.compile("/api/tickets/verify/(\\d{8})").matcher(path);
+        if (verifyMatcher.matches() && "POST".equalsIgnoreCase(request.getMethod())) {
+            // Doble limite: por IP (global) y por IP+NIE (anti enumeracion de un NIE).
+            boolean okIp = tryConsume(ip, checkNieBuckets, CHECK_NIE_MAX_REQUESTS);
+            boolean okNie = tryConsume(ip + "#" + verifyMatcher.group(1), checkNieBuckets, VERIFY_NIE_MAX_REQUESTS);
+            if (!okIp || !okNie) {
                 sendTooManyRequests(response, "Demasiadas solicitudes. Intenta de nuevo en un minuto.");
                 return;
             }

@@ -36,6 +36,7 @@ export interface LocalEstudiante {
   email?: string;
   gradoId: number;
   codigoProgreso?: string;
+  fechaNacimiento?: string;
   nfcId?: string;
   saldoTokens?: number;
   activo?: boolean;
