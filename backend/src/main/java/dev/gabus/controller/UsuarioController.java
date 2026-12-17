@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import dev.gabus.auth.PasswordPolicy;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -75,6 +77,8 @@ public class UsuarioController {
                     .body(Map.of("message", "Solo un administrador puede crear usuarios."));
         }
 
+        PasswordPolicy.validar(request.getPassword());
+
         Role rolSolicitado = request.getRole() != null ? request.getRole() : Role.USER;
         if (rolSolicitado == Role.SUPER_ADMIN && actual.getRole() != Role.SUPER_ADMIN) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
@@ -102,7 +106,7 @@ public class UsuarioController {
                 .apellido(request.getApellido())
                 .username(request.getUsername())
                 .password(passwordEncoder.encode(request.getPassword()))
-                .role(rolSolicitado)
+                .role(rolSolicitado) // validado por PasswordPolicy antes de guardar
                 // El usuario creado pertenece a la escuela del admin (o a la
                 // escuela elegida por un SUPER_ADMIN en la cabecera).
                 .escuela(escuela)
@@ -216,6 +220,7 @@ public class UsuarioController {
 
             // Actualizar Password SOLO si viene texto (no vacío)
             if (request.getPassword() != null && !request.getPassword().isBlank()) {
+                PasswordPolicy.validar(request.getPassword());
                 usuario.setPassword(passwordEncoder.encode(request.getPassword()));
             }
 

@@ -101,6 +101,24 @@ cualquiera puede recuperarlos. Por tanto:
 - El push usa HTTP puro por servicio (`fromSync`), sin escrituras locales
   duplicadas.
 
+## Autenticación: 2FA (SUPER_ADMIN), bloqueo y política de contraseñas
+
+- **2FA TOTP** obligatorio en la práctica para `SUPER_ADMIN` una vez inscrito
+  (página Seguridad en el menú): app autenticadora con QR, códigos de
+  recuperación hasheados de un solo uso, secreto cifrado en reposo
+  (AES-GCM derivado de `JWT_SECRET`, nunca expuesto por la API).
+- Login en dos pasos: `POST /api/auth/login` responde `2FA_REQUIRED` con un
+  `challengeToken` de 5 minutos (`purpose=2fa`) que **no sirve como sesión**
+  (el filtro JWT lo rechaza) y viaja solo en memoria en el frontend.
+  Segundo paso: `POST /api/auth/verify-2fa`.
+- La cuenta `SUPER_ADMIN` **no puede iniciar sesión offline** (exige conexión
+  para aplicar su 2FA). Las sesiones vigentes no se invalidan al activar.
+- **Bloqueo**: 5 intentos fallidos (contraseña o código 2FA) → 15 minutos
+  (`locked_until` en BD, sobrevive reinicios), además del rate-limit por IP.
+- **Política mínima** (decisión de producto): 8 caracteres, sin complejidad
+  ni caducidad obligatorias; se valida en registro público, alta/edición de
+  usuarios, cambio de contraseña y bootstrap inicial.
+
 ## Historial de git purgado
 
 - El `.env` versionado por error fue eliminado de **todo el historial**
@@ -130,9 +148,10 @@ En orden de prioridad. Nada de esto contiene valores reales; son tareas:
    CI con gitleaks sobre el árbol de trabajo (`.gitleaks.toml` con allowlist
    solo para datos ficticios de pruebas). Pendiente menor: escanear también
    el historial completo en algún trabajo manual ocasional.
-6. **Endurecer cuentas privilegiadas**: segundo factor (2FA) para
-   `SUPER_ADMIN`, política de contraseñas y bloqueo tras intentos fallidos
-   (hoy el rate-limit por IP es la única barrera en login).
+6. **Endurecer cuentas privilegiadas**: ✅ 2FA TOTP para `SUPER_ADMIN` (con
+   códigos de recuperación), mínimo de 8 caracteres y bloqueo de 15 min
+   tras 5 fallos. Pendiente: extender 2FA a `ADMIN` si se decide, y una
+   pantalla de «cambiar contraseña» ya existe en Seguridad de la cuenta.
 7. **Respaldos**: copias de BD cifradas y fuera del servidor, con restauración
    probada al menos una vez por periodo.
 8. **Revisión del índice público/SEO**: minimizar lo que devuelven los

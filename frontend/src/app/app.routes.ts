@@ -71,6 +71,11 @@ export const routes: Routes = [
                 canActivate: [superAdminGuard]
             },
             {
+                path: 'configuracion/seguridad',
+                loadComponent: () => import('./components/seguridad-cuenta/seguridad-cuenta').then(m => m.SeguridadCuenta),
+                canActivate: [superAdminGuard]
+            },
+            {
                 path: 'configuracion/desactivados',
                 loadComponent: () => import('./components/gestion-desactivados/gestion-desactivados').then(m => m.GestionDesactivados),
                 canActivate: [adminGuard]

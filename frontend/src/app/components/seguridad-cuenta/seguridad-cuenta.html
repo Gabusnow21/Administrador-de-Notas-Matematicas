@@ -1,0 +1,101 @@
+<div class="container py-4">
+  <h3 class="fw-bold mb-4"><i class="bi bi-shield-lock me-2"></i>Seguridad de la cuenta</h3>
+
+  @if (cargando) {
+    <div class="text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Cargando…</div>
+  } @else {
+
+    <!-- Cambiar contraseña -->
+    <div class="card mb-4">
+      <div class="card-header fw-semibold">Contraseña</div>
+      <div class="card-body">
+        <form [formGroup]="passwordForm" (ngSubmit)="cambiarPassword()">
+          <div class="mb-3">
+            <label class="form-label" for="currentPassword">Contraseña actual</label>
+            <input type="password" id="currentPassword" class="form-control" formControlName="currentPassword" autocomplete="current-password">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="newPassword">Nueva contraseña</label>
+            <input type="password" id="newPassword" class="form-control" formControlName="newPassword" autocomplete="new-password">
+            <div class="form-text">Mínimo 8 caracteres.</div>
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="passwordForm.invalid || procesando">
+            @if (procesando) { <span class="spinner-border spinner-border-sm me-2"></span> Guardando… }
+            @else { Cambiar contraseña }
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Verificación en dos pasos -->
+    <div class="card">
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>Verificación en dos pasos (app autenticadora)</span>
+        <span class="badge" [class.text-bg-success]="twoFactorEnabled" [class.text-bg-secondary]="!twoFactorEnabled">
+          {{ twoFactorEnabled ? 'Activada' : 'Desactivada' }}
+        </span>
+      </div>
+      <div class="card-body">
+        @if (!twoFactorEnabled) {
+          <p class="text-muted small">
+            Protege tu cuenta `SUPER_ADMIN` con un código temporal de 6 dígitos (Google Authenticator, Authy, etc.).
+            Se pedirá en cada inicio de sesión.
+          </p>
+
+          @if (recoveryCodes.length) {
+            <div class="alert alert-warning">
+              <strong>Guarda tus códigos de recuperación</strong> (se muestran una sola vez; cada uno sirve un solo uso si pierdes el acceso a tu app):
+              <ul class="font-monospace mt-2 mb-2">
+                @for (c of recoveryCodes; track c) { <li>{{ c }}</li> }
+              </ul>
+              <button type="button" class="btn btn-sm btn-outline-dark me-2" (click)="copiarCodigos()">
+                <i class="bi bi-clipboard me-1"></i>Copiar
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-dark" (click)="descargarCodigos()">
+                <i class="bi bi-download me-1"></i>Descargar
+              </button>
+            </div>
+          }
+
+          @if (!setup) {
+            <button type="button" class="btn btn-outline-primary" (click)="iniciarActivacion()" [disabled]="procesando">
+              <i class="bi bi-qr-code me-1"></i>Iniciar activación
+            </button>
+          } @else {
+            <div class="row align-items-start g-3">
+              <div class="col-auto">
+                @if (setup.qrDataUrl) {
+                  <img [src]="setup.qrDataUrl" alt="Código QR para configurar la verificación en dos pasos" width="220" height="220">
+                }
+              </div>
+              <div class="col">
+                <p class="mb-2">Escanea el código QR con tu app autenticadora, o ingresa esta clave manualmente:</p>
+                <code class="d-block mb-3 fs-6">{{ setup.secret }}</code>
+                <label class="form-label" for="codigoActivar">Código de tu app</label>
+                <div class="d-flex gap-2">
+                  <input type="text" id="codigoActivar" class="form-control" style="max-width: 200px"
+                         [(ngModel)]="codigoActivar" placeholder="123456" autocomplete="one-time-code">
+                  <button type="button" class="btn btn-success" (click)="activar()" [disabled]="procesando || !codigoActivar.trim()">
+                    Activar verificación
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        } @else {
+          <p class="text-muted small">
+            Tu próximo inicio de sesión pedirá un código de tu app (o un código de recuperación de un solo uso).
+          </p>
+          <label class="form-label" for="codigoDesactivar">Código para desactivar</label>
+          <div class="d-flex gap-2">
+            <input type="text" id="codigoDesactivar" class="form-control" style="max-width: 200px"
+                   [(ngModel)]="codigoDesactivar" placeholder="123456" autocomplete="one-time-code">
+            <button type="button" class="btn btn-outline-danger" (click)="desactivar()" [disabled]="procesando || !codigoDesactivar.trim()">
+              Desactivar verificación
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

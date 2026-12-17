@@ -60,7 +60,35 @@ public class JwtService {
                 .compact();
     }
 
+    /**
+     * Token temporal de segundo paso (2FA): 5 minutos, mismo sujeto, con
+     * proposito=2fa. NUNCA sirve como sesion: isTokenValid lo rechaza.
+     */
+    public String generateChallengeToken(UserDetails userDetails) {
+        long ahora = System.currentTimeMillis();
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("purpose", "2fa");
+        return Jwts.builder()
+                .setClaims(claims)
+                .setSubject(userDetails.getUsername())
+                .setIssuedAt(new Date(ahora))
+                .setExpiration(new Date(ahora + 1000 * 60 * 5))
+                .signWith(getSignInKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    public boolean isChallengeToken(String token) {
+        try {
+            return "2fa".equals(extractClaim(token, claims -> claims.get("purpose", String.class)));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public boolean isTokenValid(String token, UserDetails userDetails) {
+        if (isChallengeToken(token)) {
+            return false;
+        }
         final String username = extractUsername(token);
         return (username.equals(userDetails.getUsername()) && !isTokenExpired(token) && userDetails.isEnabled());
     }

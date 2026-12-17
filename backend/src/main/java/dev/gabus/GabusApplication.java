@@ -76,6 +76,10 @@ public class GabusApplication {
 				log.warn("Bootstrap de admin omitido: ADMIN_EMAIL configurado pero ADMIN_PASSWORD vacío.");
 				return;
 			}
+			if (!dev.gabus.auth.PasswordPolicy.esValida(passwordAdmin)) {
+				log.warn("Bootstrap de admin omitido: ADMIN_PASSWORD no cumple el mínimo de 8 caracteres.");
+				return;
+			}
 			if (usuarioRepository.findByUsername(emailAdmin).isEmpty()) {
 				// Se resuelve la escuela aquí para que el admin quede asignado
 				// aunque el runner de backfill se ejecute en otro orden.

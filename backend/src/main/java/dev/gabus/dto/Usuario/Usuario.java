@@ -78,6 +78,23 @@ public class Usuario implements UserDetails {
     @Column(name = "escuela_id", insertable = false, updatable = false, nullable = false)
     private Long escuelaId;
 
+    // --- 2FA (TOTP, solo SUPER_ADMIN por ahora) y bloqueo por intentos ---
+    @Column(name = "two_factor_enabled", nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private boolean twoFactorEnabled = false;
+
+    /** Secreto TOTP cifrado (AES-GCM); nunca se serializa. */
+    @Column(name = "two_factor_secret")
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String twoFactorSecret;
+
+    @Column(name = "failed_login_attempts", nullable = false, columnDefinition = "integer default 0")
+    @Builder.Default
+    private int failedLoginAttempts = 0;
+
+    @Column(name = "locked_until")
+    private java.time.LocalDateTime lockedUntil;
+
     // --- Borrado lógico ---
     @Column(nullable = false, columnDefinition = "boolean default true")
     @Builder.Default
@@ -107,7 +124,7 @@ public class Usuario implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return true; // La cuenta nunca se bloquea
+        return lockedUntil == null || lockedUntil.isBefore(java.time.LocalDateTime.now());
     }
 
     @Override

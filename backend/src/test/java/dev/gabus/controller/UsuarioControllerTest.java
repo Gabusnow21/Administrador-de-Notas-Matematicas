@@ -66,7 +66,7 @@ class UsuarioControllerTest {
         req.setNombre("Nuevo");
         req.setApellido("Usuario");
         req.setUsername(username);
-        req.setPassword("1234");
+        req.setPassword("clave-segura-123");
         req.setRole(role);
         req.setEscuelaId(escuelaId);
         return req;

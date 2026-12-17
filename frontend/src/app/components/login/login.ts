@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { UsuarioService, Usuario } from '../../services/usuario';
 import { ToastService } from '../../services/toast.service';
+import { ThemeService } from '../../services/theme';
 
 @Component({
   selector: 'app-login',
@@ -19,6 +20,7 @@ export class Login {
   private router = inject(Router);
   private usuarioService = inject(UsuarioService);
   private toast = inject(ToastService);
+  protected readonly themeService = inject(ThemeService);
 
   isRegistering = false;
 
@@ -31,8 +33,20 @@ export class Login {
     nombre: ['', [Validators.required]],
     apellido: ['', [Validators.required]],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required]]
+    password: ['', [Validators.required, Validators.minLength(8)]]
   });
+
+  // Segundo paso 2FA (solo SUPER_ADMIN con 2FA activo)
+  needs2fa = false;
+  challengeToken = '';
+  twoFactorForm: FormGroup = this.fb.group({
+    code: ['', [Validators.required]]
+  });
+
+  /** Alterna claro/oscuro respetando la preferencia guardada del tema. */
+  toggleTheme() {
+    this.themeService.setMode(this.themeService.resolvedMode() === 'dark' ? 'light' : 'dark');
+  }
 
   errorMessage: string = '';
   isLoading: boolean = false;
@@ -52,20 +66,58 @@ export class Login {
     this.errorMessage = '';
 
     this.authService.login(this.loginForm.value).subscribe({
-      next: () => {
+      next: (resp) => {
         this.isLoading = false;
-        this.router.navigate(['/dashboard']); 
+        if (resp?.status === '2FA_REQUIRED' && resp?.challengeToken) {
+          // Segundo paso: el token temporal vive solo en memoria.
+          this.challengeToken = resp.challengeToken;
+          this.needs2fa = true;
+          this.twoFactorForm.reset();
+          return;
+        }
+        this.router.navigate(['/dashboard']);
       },
       error: (err) => {
         console.error('Error de login:', err);
         this.isLoading = false;
-        if (err.status === 403 || err.status === 401) {
+        if (err.status === 429) {
+          this.errorMessage = 'Cuenta bloqueada temporalmente por intentos fallidos. Inténtalo en unos minutos.';
+        } else if (err.status === 403 || err.status === 401) {
           this.errorMessage = 'Usuario o contraseña incorrectos.';
         } else {
           this.errorMessage = 'Error de conexión con el servidor.';
         }
       }
     });
+  }
+
+  onVerify2fa() {
+    if (this.twoFactorForm.invalid) return;
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.authService.verify2fa(this.challengeToken, this.twoFactorForm.value.code?.trim()).subscribe({
+      next: () => {
+        this.isLoading = false;
+        this.router.navigate(['/dashboard']);
+      },
+      error: (err) => {
+        this.isLoading = false;
+        if (err.status === 429) {
+          this.errorMessage = 'Cuenta bloqueada temporalmente por intentos fallidos. Inténtalo en unos minutos.';
+          this.cancel2fa();
+        } else {
+          this.errorMessage = 'Código inválido o expirado. Verifica el código de tu app o usa un código de recuperación.';
+        }
+      }
+    });
+  }
+
+  cancel2fa() {
+    this.needs2fa = false;
+    this.challengeToken = '';
+    this.loginForm.reset();
+    this.twoFactorForm.reset();
   }
 
   onRegister() {

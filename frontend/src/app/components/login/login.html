@@ -1,7 +1,16 @@
 <main class="login-container" role="main">
   <div class="card glass-card fade-in">
     <div class="card-body p-5">
-      
+
+      <div class="d-flex justify-content-end mb-1">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle"
+                (click)="toggleTheme()"
+                [attr.aria-label]="themeService.resolvedMode() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+                [title]="themeService.resolvedMode() === 'dark' ? 'Modo claro' : 'Modo oscuro'">
+          <i class="bi" [class.bi-sun-fill]="themeService.resolvedMode() === 'dark'" [class.bi-moon-fill]="themeService.resolvedMode() !== 'dark'" aria-hidden="true"></i>
+        </button>
+      </div>
+
       <header class="text-center mb-4">
         <img src="assets/Edumath-login.png" alt="Logo EduMath" class="brand-logo mb-2">
         <h3 class="fw-bold text-body">{{ isRegistering ? 'Crear Cuenta' : 'Bienvenido' }}</h3>
@@ -10,7 +19,7 @@
         </p>
       </header>
 
-      <section *ngIf="!isRegistering" class="fade-in" aria-labelledby="login-title">
+      <section *ngIf="!isRegistering && !needs2fa" class="fade-in" aria-labelledby="login-title">
         <h4 id="login-title" class="visually-hidden">Iniciar Sesión</h4>
         <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" aria-describedby="login-error">
           
@@ -61,6 +70,36 @@
         </footer>
       </section>
 
+      <section *ngIf="needs2fa && !isRegistering" class="fade-in" aria-labelledby="twofactor-title">
+        <h4 id="twofactor-title" class="visually-hidden">Verificación en dos pasos</h4>
+        <p class="text-center text-muted small mb-4">
+          Tu cuenta tiene verificación en dos pasos. Ingresa el código de tu app autenticadora o un código de recuperación.
+        </p>
+        <form [formGroup]="twoFactorForm" (ngSubmit)="onVerify2fa()" aria-describedby="twofactor-error">
+          <div class="form-floating mb-4">
+            <input type="text" class="form-control text-center" id="twoFactorCode" placeholder="Código"
+                   formControlName="code" autocomplete="one-time-code" inputmode="text" aria-required="true">
+            <label for="twoFactorCode">Código de verificación</label>
+          </div>
+
+          <div *ngIf="errorMessage" id="twofactor-error" class="alert alert-danger d-flex align-items-center small py-2" role="alert">
+            <i class="bi bi-exclamation-circle-fill me-2" aria-hidden="true"></i>
+            <div>{{ errorMessage }}</div>
+          </div>
+
+          <div class="d-grid gap-2 mb-3">
+            <button type="submit" class="btn btn-primary btn-primary-gradient text-white" [disabled]="twoFactorForm.invalid || isLoading" aria-busy="isLoading">
+              <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+              {{ isLoading ? 'Verificando...' : 'Verificar código' }}
+            </button>
+          </div>
+        </form>
+
+        <footer class="text-center">
+          <button type="button" class="btn btn-link btn-sm text-muted" (click)="cancel2fa()">Ya no, volver al inicio de sesión</button>
+        </footer>
+      </section>
+
       <section *ngIf="isRegistering" class="fade-in" aria-labelledby="register-title">
         <h4 id="register-title" class="visually-hidden">Crear Cuenta</h4>
         <form [formGroup]="registerForm" (ngSubmit)="onRegister()" aria-describedby="register-error">
@@ -88,6 +127,7 @@
           <div class="form-floating mb-4">
             <input type="password" class="form-control" id="regPass" placeholder="Contraseña" formControlName="password" aria-required="true" autocomplete="new-password">
             <label for="regPass">Contraseña</label>
+            <div class="form-text ps-2">Mínimo 8 caracteres.</div>
           </div>
 
           <div *ngIf="errorMessage" id="register-error" class="alert alert-danger d-flex align-items-center small py-2" role="alert">

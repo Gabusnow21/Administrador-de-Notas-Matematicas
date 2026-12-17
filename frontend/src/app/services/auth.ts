@@ -65,7 +65,12 @@ export class AuthService {
           }
         }),
         catchError(err => {
-          return this.loginOffline(credentials);
+          // Solo sin red (status 0) se usa la sesion offline: ante un
+          // rechazo del servidor (401/403/429) no se intenta el bypass local.
+          if (err?.status === 0) {
+            return this.loginOffline(credentials);
+          }
+          return throwError(() => err);
         })
       );
     } else {
@@ -81,6 +86,11 @@ export class AuthService {
 
       if (!user) {
         throw new Error('Usuario no encontrado localmente (Debes iniciar sesión online al menos una vez)');
+      }
+
+      // SUPER_ADMIN nunca entra offline: exige conexion para aplicar su 2FA.
+      if (user.role === 'SUPER_ADMIN') {
+        throw new Error('La cuenta SUPER_ADMIN requiere conexión para iniciar sesión.');
       }
 
       // 🔒 VALIDACIÓN DE CONTRASEÑA CON HASH
@@ -119,6 +129,37 @@ export class AuthService {
     }));
     const signature = "offline_signature";
     return `${header}.${payload}.${signature}`;
+  }
+
+  // --- SEGUNDO PASO 2FA (SUPER_ADMIN con 2FA activo) ---
+  // El challengeToken vive solo en memoria (componente), nunca en storage.
+  verify2fa(challengeToken: string, code: string): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/verify-2fa`, { challengeToken, code }).pipe(
+      tap(response => {
+        if (response.token) {
+          this.setToken(response.token);
+          if (isPlatformBrowser(this.platformId)) {
+            localStorage.removeItem(this.offlineUserKey);
+          }
+        }
+      })
+    );
+  }
+
+  setup2fa(): Observable<{ secret: string; uri: string }> {
+    return this.http.post<{ secret: string; uri: string }>(`${this.apiUrl}/2fa/setup`, {});
+  }
+
+  enable2fa(code: string): Observable<{ recoveryCodes: string[] }> {
+    return this.http.post<{ recoveryCodes: string[] }>(`${this.apiUrl}/2fa/enable`, { code });
+  }
+
+  disable2fa(code: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/2fa/disable`, { code });
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/change-password`, { currentPassword, newPassword });
   }
 
   // --- REGISTRO (Opcional por ahora) ---
