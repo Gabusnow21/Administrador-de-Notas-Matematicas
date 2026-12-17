@@ -19,6 +19,7 @@ export class DescargarBoleta {
 
   nie: string = '';
   apellidos: string = '';
+  fechaNacimiento = '';
   downloading = false;
   checkingNie = false;
   error = '';
@@ -32,7 +33,8 @@ export class DescargarBoleta {
   }
 
   isFormValid(): boolean {
-    return this.isNieValid() && this.apellidos.trim().length >= 2;
+    // Segundo factor: fecha de nacimiento (preferente) o apellidos (respaldo).
+    return this.isNieValid() && (!!this.fechaNacimiento || this.apellidos.trim().length >= 2);
   }
 
   onSubmit() {
@@ -40,8 +42,8 @@ export class DescargarBoleta {
       this.error = 'El NIE debe tener exactamente 8 dígitos.';
       return;
     }
-    if (this.apellidos.trim().length < 2) {
-      this.error = 'Ingresa los apellidos del estudiante.';
+    if (!this.fechaNacimiento && this.apellidos.trim().length < 2) {
+      this.error = 'Ingresa la fecha de nacimiento o los apellidos del estudiante.';
       return;
     }
 
@@ -49,9 +51,13 @@ export class DescargarBoleta {
     this.downloading = true;
     this.error = '';
 
-    // Primero se verifica NIE + apellidos; el token recibido (10 min)
+    // Primero se verifica NIE + segundo factor; el token recibido (10 min)
     // autoriza pedir los datos y la configuración de reporte de ese NIE.
-    this.ticketService.verificar(this.nie, this.apellidos.trim()).subscribe({
+    this.ticketService.verificar(
+      this.nie,
+      this.apellidos.trim() || undefined,
+      this.fechaNacimiento || undefined,
+    ).subscribe({
       next: ({ token }) => {
         this.ticketService.getBoletaData(this.nie, token).subscribe({
           next: async (datos) => {
@@ -86,7 +92,7 @@ export class DescargarBoleta {
     this.checkingNie = false;
     this.downloading = false;
     if (err?.status === 401) {
-      this.error = 'Datos no válidos. Verifica el NIE y los apellidos del estudiante.';
+      this.error = 'Datos no válidos. Verifica el NIE y el segundo dato del estudiante.';
     } else if (err?.status === 404) {
       this.error = 'No hay boleta disponible para este NIE.';
     } else if (err?.status === 429) {

@@ -31,12 +31,16 @@ export class TicketService {
   private apiUrl = environment.apiUrl;
 
   /**
-   * Verifica NIE + apellidos y recibe el token temporal (10 min) que
-   * autoriza datos/descarga/configuración de ese NIE. Sin token el backend
-   * responde 401: el NIE por sí solo ya no basta.
+   * Verifica el NIE (en la ruta) + segundo factor: fecha de nacimiento si el
+   * estudiante la tiene registrada, o apellidos como respaldo. Recibe el
+   * token temporal (10 min) que autoriza datos/descarga/configuración.
+   * Sin token el backend responde 401: el NIE por sí solo ya no basta.
    */
-  verificar(nie: string, apellidos: string): Observable<TicketVerifyResponse> {
-    return this.http.post<TicketVerifyResponse>(`${this.apiUrl}/tickets/verify`, { nie, apellidos });
+  verificar(nie: string, apellidos?: string, fechaNacimiento?: string): Observable<TicketVerifyResponse> {
+    return this.http.post<TicketVerifyResponse>(`${this.apiUrl}/tickets/verify/${nie}`, {
+      apellidos: apellidos || undefined,
+      fechaNacimiento: fechaNacimiento || undefined,
+    });
   }
 
   getBoletaData(nie: string, token: string): Observable<BoletaData> {

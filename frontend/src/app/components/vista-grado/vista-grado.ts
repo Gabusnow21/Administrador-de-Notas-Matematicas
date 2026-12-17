@@ -129,7 +129,8 @@ export class VistaGrado implements OnInit {
       nombres: est.nombres,
       apellidos: est.apellidos,
       gradoId: this.gradoId, // Mantenemos el mismo grado
-      codigoProgreso: est.codigoProgreso
+      codigoProgreso: est.codigoProgreso,
+      fechaNacimiento: est.fechaNacimiento || ''
     };
   }
 
@@ -181,7 +182,8 @@ export class VistaGrado implements OnInit {
       nombres: '',
       apellidos: '',
       gradoId: this.gradoId,
-      codigoProgreso: ''
+      codigoProgreso: '',
+      fechaNacimiento: ''
     };
   }
 
@@ -197,6 +199,11 @@ export class VistaGrado implements OnInit {
     this.procesando = true;
     // Aseguramos que el ID del grado sea el correcto
     this.nuevoEstudiante.gradoId = this.gradoId;
+    // Fecha vacía -> undefined (el backend la guarda como null): sin fecha
+    // registrada, la boleta pública usa los apellidos como respaldo.
+    if (!this.nuevoEstudiante.fechaNacimiento) {
+      this.nuevoEstudiante.fechaNacimiento = undefined;
+    }
     if (this.UpdateEdicion) {
       // MODO ACTUALIZAR
       this.estudianteService.updateEstudiante(this.nuevoEstudiante).subscribe({
