@@ -65,7 +65,7 @@
     "@types/express": "^5.0.1",
     "@types/node": "^20.17.19",
     "cypress": "^16.0.0",
-    "jsdom": "^27.1.0",
+    "jsdom": "^31.3.0",
     "typescript": "~5.9.2",
     "vitest": "^4.0.8"
   }
